@@ -56,3 +56,12 @@ def test_ab_test_and_bucketing():
     assert diff == lo == hi == 1.0
     arms = [abtest.assign(f"user{i}", "exp") for i in range(1000)]
     assert 430 < arms.count("A") < 570 and abtest.assign("user1", "exp") == arms[1]
+
+
+def test_render_rejects_format_specs():
+    import pytest
+    from app.llmops import prompts
+    with pytest.raises(ValueError):
+        prompts.variables("{question:>99999999}")
+    with pytest.raises(ValueError):
+        prompts.variables("{question!r}")
