@@ -29,7 +29,7 @@ STYLES = {
     "eli5": "Explain the main idea in simple words a beginner would understand, in one short paragraph.",
     "study": "Write concise study notes (bullet points), then 3 quiz questions with answers.",
 }
-PREFIXES = {"selection": "Selection: ", "summary": "Summary: "}
+PREFIXES = {"page": "[page] ", "selection": "[selection] ", "summary": "[summary] "}  # every clip has one, so titles cannot spoof a kind
 _SAVE_LOCK = threading.Lock()  # ingest + replace must not interleave for the same URL
 _SECRET_PARAM = re.compile(r"(token|sig|signature|secret|key|auth|session|password|credential|code|x-amz-|x-goog-)", re.I)
 
@@ -72,11 +72,11 @@ class AskReq(PageIn):
 
 
 def _source(kind: str, title: str, url: str) -> str:
-    return f"{PREFIXES.get(kind, '')}{(title.strip() or url)[:120]} <{url}>"
+    return f"{PREFIXES[kind]}{(title.strip() or url)[:120]} <{url}>"
 
 
 def _kind(source: str) -> str:
-    return next((k for k, p in PREFIXES.items() if source.startswith(p)), "page")
+    return next((k for k, p in PREFIXES.items() if source.startswith(p)), "")
 
 
 def _save(kind: str, title: str, url: str, text: str, redact_pii: bool = True) -> dict:
@@ -170,9 +170,9 @@ def clips():
     out = []
     for d in get_vector_store().documents():
         m = re.search(r"<(https?://\S+)>$", d["source"])
-        if m:
+        if m and _kind(d["source"]):
             out.append({**d, "url": m.group(1), "kind": _kind(d["source"]),
-                        "title": d["source"][len(PREFIXES.get(_kind(d["source"]), "")):m.start()].strip()})
+                        "title": d["source"][len(PREFIXES[_kind(d["source"])]):m.start()].strip()})
     return {"clips": out}
 
 

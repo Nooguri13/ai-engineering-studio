@@ -23,7 +23,7 @@ def test_save_page_redacts_and_replaces():
     first = r.json()
     assert first["kind"] == "page" and first["redactions"] == 5 and first["replaced"] == 0
     hits = client.post("/api/rag/search", json={"query": "HNSW layered graph", "k": 1}).json()["results"]
-    assert hits[0]["metadata"]["source"] == f"Vector DBs 101 <{URL}>"
+    assert hits[0]["metadata"]["source"] == f"[page] Vector DBs 101 <{URL}>"
     assert "jane.doe@example.com" not in json.dumps(hits)
 
     again = client.post("/api/clipper/page", json={"url": URL, "title": "Vector DBs 101 (updated)", "text": ARTICLE}).json()
@@ -80,3 +80,10 @@ def test_signed_url_params_are_not_stored():
     r = client.post("/api/clipper/page", json={"url": signed, "title": "Signed doc", "text": ARTICLE}).json()
     assert "abc123" not in r["source"] and "secret" not in r["source"]
     assert _clips("https://files.example.com/doc?id=7")
+
+
+def test_title_cannot_spoof_clip_kind():
+    url = "https://example.com/weekly"
+    client.post("/api/clipper/page", json={"url": url, "title": "Summary: Weekly notes", "text": ARTICLE})
+    client.post("/api/clipper/summarize", json={"url": url, "title": "Summary: Weekly notes", "text": ARTICLE, "save": True})
+    assert sorted(c["kind"] for c in _clips(url)) == ["page", "summary"]
