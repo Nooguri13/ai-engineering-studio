@@ -59,8 +59,8 @@ class PreferenceJobReq(JobReq):
     beta: float = Field(0.1, gt=0, le=5)
     learning_rate: float = Field(5e-4, gt=0, le=1e-2)
     epochs: int = Field(3, ge=1, le=10)
-    batch_size: int = Field(4, ge=1, le=16)
-    max_len: int = Field(160, ge=32, le=512)
+    batch_size: int = Field(4, ge=1, le=8)
+    max_len: int = Field(160, ge=32, le=256)
 
     @field_validator("pairs")
     @classmethod
