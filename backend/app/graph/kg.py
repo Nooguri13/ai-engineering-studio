@@ -293,8 +293,8 @@ def query(question: str, hops: int = 4, max_triples: int = 20, strong_only: bool
             if (len(p) > 2 or (len(p) == 2 and len(seed_ids) == 1)) and not hubs & set(p[1:-1]):
                 candidates.append(p)
     for a, b in itertools.combinations(seed_ids, 2):
-        if nx.has_path(sub, a, b):
-            candidates.append(nx.shortest_path(sub, a, b))
+        if nx.has_path(sub, a, b) and len(p := nx.shortest_path(sub, a, b)) - 1 <= hops:
+            candidates.append(p)
     paths = []
     if candidates:
         # Score each hop by similarity to the question; a path earns credit only for hops above HOP_THRESHOLD,
