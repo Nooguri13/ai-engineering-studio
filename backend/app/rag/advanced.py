@@ -124,6 +124,9 @@ def mmr(query: str, hits: list[dict], k: int, lam: float = 0.7) -> list[dict]:
     vecs = embed_texts([query] + [h["text"] for h in hits])
     q, docs = vecs[0], vecs[1:]
     rel = docs @ q
+    if all("rerank_score" in h for h in hits):  # keep the cross-encoder's relevance, scaled to cosine's 0-1 range
+        r = np.array([h["rerank_score"] for h in hits], dtype=float)
+        rel = (r - r.min()) / (r.max() - r.min() or 1.0)
     chosen: list[int] = []
     rest = list(range(len(hits)))
     while rest and len(chosen) < k:
