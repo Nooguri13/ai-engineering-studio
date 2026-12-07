@@ -181,10 +181,11 @@ def grounding(draft: str, obs: list[dict]) -> float:
     draft = re.sub(r"\[\d+\]", " ", draft)  # citation markers aren't claims
     words = stems(pct(draft))
     raw = json.dumps([o["result"] for o in obs], default=str, ensure_ascii=False)
-    ev = set(stems(pct(raw)))
+    raw = pct(raw)
+    ev = set(stems(raw))
     # a fraction like 0.87 supports "87%" (and -0.87 supports "-87%"), but not a bare "87"
     ev |= {f"{'neg' if neg else ''}{p:g}pct"
-           for neg, f in re.findall(r"(?:(?<![\w.)%])([-\u2212])|(?<![\w.\-\u2212]))(0\.\d+|1\.0+)(?![\d%])", raw)
+           for neg, f in re.findall(r"(?:(?<![\w.)%])([-\u2212])|(?<![\w.\-\u2212]))(0\.\d+|1\.0+)(?!\d|pct)", raw)
            for p in (round(float(f) * 100), round(float(f) * 100, 1))}
     return sum(w in ev for w in words) / len(words) if words else 0.0
 
