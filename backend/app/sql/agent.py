@@ -70,7 +70,9 @@ def rule_based_sql(question: str) -> str:
     metric = next(((a, e) for kws, a, e in METRICS if any(re.search(rf"\b{re.escape(k)}\b", q) for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
     order_ctx = re.search(r"\b(orders?|payments?|purchases?|transactions?|status|revenue|sales)\b", q)
-    status = next((st for st in ("refunded", "cancelled", "completed") if re.search(rf"\b{st}\b", q)), None)  # most specific first
+    named = re.sub(r"\b(?:excluding|except|without|not|non-?|other than|ignoring)\s+(?:any\s+|the\s+)?"
+                   r"(?:refunded|cancelled|completed)\b(?:\s+(?:or|and|nor)\s+(?:refunded|cancelled|completed)\b)*", " ", q)
+    status = next((st for st in ("refunded", "cancelled", "completed") if re.search(rf"\b{st}\b", named)), None)
     if status and not order_ctx and status != "refunded":
         raise ValueError(f"'{status}' isn't clearly about an order's status. Rephrase with 'orders' or pick an LLM.")
     if status and re.search(r"\b(by|per|each)\s+status", q):

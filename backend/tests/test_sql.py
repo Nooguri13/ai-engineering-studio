@@ -125,3 +125,10 @@ def test_refund_wins_over_completed_signup():
     from app.sql.agent import rule_based_sql
     sql = rule_based_sql("How many customers who completed signup had a payment refunded?")
     assert "o.status = 'refunded'" in sql
+
+
+def test_excluded_statuses_are_not_selected():
+    from app.sql.agent import rule_based_sql
+    for q in ("How many completed orders, excluding refunded ones?",
+              "Count completed orders except cancelled or refunded"):
+        assert "o.status = 'completed'" in rule_based_sql(q)
