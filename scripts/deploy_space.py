@@ -43,6 +43,8 @@ def main():
     args = ap.parse_args()
     api = HfApi(token=os.environ["HF_TOKEN"])
     api.create_repo(args.space, repo_type="space", space_sdk="docker", private=args.private, exist_ok=True)
+    if args.private:  # create_repo leaves an existing Space's visibility unchanged
+        api.update_repo_settings(args.space, repo_type="space", private=True)
     api.upload_folder(repo_id=args.space, repo_type="space", folder_path=ROOT, allow_patterns=FILES,
                       ignore_patterns=IGNORE, delete_patterns=["backend/**", "frontend/**", "scripts/**"],
                       commit_message="Deploy AI Engineering Studio")
