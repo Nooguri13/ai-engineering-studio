@@ -12,7 +12,7 @@ import re
 import statistics
 import threading
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 
 import numpy as np
@@ -367,8 +367,15 @@ def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, p
             raise ValueError(f"The PDF has {len(pdf.pages)} pages; the limit is {max_pages}")
         for i, page in enumerate(pdf.pages):
             t = time.perf_counter()
-            w, h = float(page.width), float(page.height)
+            # Viewers and PDFium show only the crop box, so measure and place everything relative to it
+            ox, oy = page.cropbox[0] - page.bbox[0], page.cropbox[1] - page.bbox[1]
+            if tuple(page.cropbox) != tuple(page.bbox):
+                page = page.within_bbox(page.cropbox)
+            w, h = float(page.cropbox[2] - page.cropbox[0]), float(page.cropbox[3] - page.cropbox[1])
             segs, tables = _pdf_segments(page)
+            if ox or oy:
+                segs = [replace(s, x0=s.x0 - ox, x1=s.x1 - ox, top=s.top - oy, bottom=s.bottom - oy) for s in segs]
+                tables = [replace(t, bbox=(t.bbox[0] - ox, t.bbox[1] - oy, t.bbox[2] - ox, t.bbox[3] - oy)) for t in tables]
             chars = sum(len(s.text) for s in segs) + sum(len(c) for tb in tables for r in tb.rows for c in r)
             method, conf = "text layer", None
             with PDFIUM:
