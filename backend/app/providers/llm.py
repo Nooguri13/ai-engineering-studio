@@ -79,7 +79,8 @@ class _LocalHF:
                 cls._instance = cls(name)
         return cls._instance
 
-    def stream(self, messages: list[dict], temperature: float, max_tokens: int) -> Iterator[str]:
+    def stream(self, messages: list[dict], temperature: float, max_tokens: int,
+               stop_event: threading.Event | None = None) -> Iterator[str]:
         import torch
         from transformers import TextIteratorStreamer
 
@@ -90,6 +91,14 @@ class _LocalHF:
                       do_sample=temperature > 0, pad_token_id=self.tok.eos_token_id)
         if temperature > 0:
             kwargs.update(temperature=temperature, top_p=0.9)
+        if stop_event is not None:
+            from transformers import StoppingCriteria, StoppingCriteriaList
+
+            class _Stop(StoppingCriteria):
+                def __call__(self, input_ids, scores, **_):
+                    return torch.full((input_ids.shape[0],), stop_event.is_set(), dtype=torch.bool)
+
+            kwargs["stopping_criteria"] = StoppingCriteriaList([_Stop()])
 
         error: list[BaseException] = []
 
@@ -131,8 +140,10 @@ def _openai_client(provider: str):
 
 
 def stream_chat(messages: list[dict], model_id: str | None = None, temperature: float = 0.3,
-                max_tokens: int = 512, feature: str = "chat", usage: dict | None = None) -> Iterator[str]:
-    """Yields text chunks. After exhaustion, `usage` (if provided) is filled with cost/latency stats."""
+                max_tokens: int = 512, feature: str = "chat", usage: dict | None = None,
+                stop_event: threading.Event | None = None) -> Iterator[str]:
+    """Yields text chunks. After exhaustion, `usage` (if provided) is filled with cost/latency stats.
+    Setting `stop_event` ends generation early (used for voice barge-in)."""
     s = get_settings()
     model_id = model_id or default_model()
     provider, _, name = model_id.partition(":")
@@ -144,13 +155,16 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
         stream = client.chat.completions.create(model=name, messages=messages, temperature=temperature,
                                                 max_tokens=max_tokens, stream=True)
         for chunk in stream:
+            if stop_event is not None and stop_event.is_set():
+                stream.close()
+                break
             if chunk.choices and chunk.choices[0].delta.content:
                 out.append(chunk.choices[0].delta.content)
                 yield out[-1]
     elif provider == "local":
         if not s.enable_local_llm:
             raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
-        for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens):
+        for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens, stop_event):
             if piece:
                 out.append(piece)
                 yield piece
