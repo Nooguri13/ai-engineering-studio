@@ -95,7 +95,8 @@ def _score_pairs(model, tok, pairs: list[dict], max_len: int, batch_size: int = 
     return out_c, out_r, n_c, n_r
 
 
-def evaluate(model, tok, pairs: list[dict], max_len: int, ref: tuple | None = None, max_new_tokens: int = 48) -> dict:
+def evaluate(model, tok, pairs: list[dict], max_len: int, ref: tuple | None = None, max_new_tokens: int = 48,
+             job: lora.Job | None = None) -> dict:
     """How the model ranks held-out pairs, plus what it actually writes for their prompts."""
     model.eval()
     c, r, nc, nr = _score_pairs(model, tok, pairs, max_len)
@@ -108,7 +109,9 @@ def evaluate(model, tok, pairs: list[dict], max_len: int, ref: tuple | None = No
         res["reward_accuracy"] = round(sum(m > 0 for m in margins) / len(margins), 4)
         res["mean_margin"] = round(sum(margins) / len(margins), 3)
     samples = []
-    for p in pairs:
+    for p in {p["prompt"]: p for p in reversed(pairs)}.values():  # one generation per held-out prompt
+        if job and job.cancel:
+            raise lora.Cancelled
         text = lora.generate(model, tok, p["prompt"], max_new_tokens)
         samples.append({"prompt": p["prompt"], "chosen": p["chosen"], "output": text, "words": len(text.split()),
                         "concise": len(text.split()) <= CONCISE_WORDS, "has_answer": _has_answer(p["chosen"], text)})
@@ -130,7 +133,7 @@ def _run(job: lora.Job, train: list[dict], evals: list[dict]) -> None:
         torch.manual_seed(0)
         tok, model = lora._load_base(job.base_model)
         job.phase = "Scoring pairs with the reference model"
-        job.baseline, ref_eval = evaluate(model, tok, evals, p["max_len"])
+        job.baseline, ref_eval = evaluate(model, tok, evals, p["max_len"], job=job)
         ref_c, ref_r, _, _ = _score_pairs(model, tok, train, p["max_len"])
         ref = {i: (ref_c[i], ref_r[i]) for i in range(len(train))}
 
@@ -171,7 +174,7 @@ def _run(job: lora.Job, train: list[dict], evals: list[dict]) -> None:
                                    "margin": round(rewards.mean().item(), 3)})
 
         job.phase = "Evaluating tuned model"
-        job.result, _ = evaluate(model, tok, evals, p["max_len"], ref=ref_eval)
+        job.result, _ = evaluate(model, tok, evals, p["max_len"], ref=ref_eval, job=job)
         if job.cancel:
             raise lora.Cancelled
         out = lora.adapters_dir() / job.name
