@@ -10,6 +10,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | --- | --- | --- |
 | Dashboard | Calls, tokens, spend and latency for every AI call | Observability, cost tracking |
 | RAG Knowledge Base | Upload PDF/TXT/MD, chat with documents, see cited source chunks | Chunking (LangChain), embeddings, vector DB, retrieval, streaming (SSE), prompt templates |
+| GraphRAG | Builds a knowledge graph from your documents (rule-based or LLM triple extraction), answers multi-hop questions by walking relations, and benchmarks against vector RAG | Knowledge graphs, entity linking, multi-hop reasoning, personalized PageRank, Louvain communities, global vs. local search |
 | Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
 | Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
 | AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
@@ -97,15 +98,16 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests cover RAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover RAG, GraphRAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
 1. **Embeddings and vector search**: Embedding Explorer, then the RAG search endpoint.
 2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`.
-3. **Prompt engineering**: compare strategies in Prompt Lab.
-4. **Model selection and cost**: Model Arena and Cost Calculator.
-5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
-6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
+3. **GraphRAG**: load the Nimbus Labs samples on the GraphRAG page and run the benchmark to see where vector search fails on multi-hop questions (`backend/app/graph/kg.py`).
+4. **Prompt engineering**: compare strategies in Prompt Lab.
+5. **Model selection and cost**: Model Arena and Cost Calculator.
+6. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
+7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
+8. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
+9. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.

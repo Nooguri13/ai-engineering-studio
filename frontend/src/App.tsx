@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
+  AudioLines, Bot, GitFork, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -16,10 +16,12 @@ import Anomaly from './pages/Anomaly'
 import Costs from './pages/Costs'
 import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
+import GraphRAG from './pages/GraphRAG'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
   { id: 'rag', label: 'RAG Knowledge Base', icon: Database, el: KnowledgeBase, group: 'Generative AI' },
+  { id: 'graphrag', label: 'GraphRAG', icon: GitFork, el: GraphRAG, group: 'Generative AI' },
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
   { id: 'agent', label: 'AI Agent', icon: Bot, el: Agent, group: 'Generative AI' },
