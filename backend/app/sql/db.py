@@ -11,7 +11,6 @@ from app.config import get_settings
 
 MAX_ROWS = 500
 MAX_VALUE_BYTES = 1_000_000
-CACHE_KB = 8_000
 TIMEOUT_S = 3.0
 _lock = threading.Lock()
 
@@ -112,7 +111,7 @@ def run_sql(sql: str, max_rows: int = MAX_ROWS) -> dict:
     con.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
     con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
     con.execute("PRAGMA temp_store = FILE")
-    con.execute(f"PRAGMA cache_size = -{CACHE_KB}")
+    con.execute("PRAGMA cache_size = -8000")  # KiB
     con.set_authorizer(_authorize)
     start = time.perf_counter()
     try:
@@ -129,19 +128,25 @@ def run_sql(sql: str, max_rows: int = MAX_ROWS) -> dict:
             "ms": round((time.perf_counter() - start) * 1000, 1)}
 
 
+def _ident(name: str) -> str:
+    """Quote an identifier read from sqlite_master (identifiers can't be bound as parameters)."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def schema() -> list[dict]:
     ensure_db()
     con = sqlite3.connect(f"file:{db_path()}?mode=ro", uri=True)
     try:
         out = []
         for (table,) in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY rowid"):
-            cols = con.execute(f"PRAGMA table_info({table})").fetchall()
-            fks = {r[3]: f"{r[2]}.{r[4]}" for r in con.execute(f"PRAGMA foreign_key_list({table})")}
+            cols = con.execute("SELECT * FROM pragma_table_info(?)", (table,)).fetchall()
+            fks = {r[3]: f"{r[2]}.{r[4]}" for r in con.execute("SELECT * FROM pragma_foreign_key_list(?)", (table,))}
             columns = []
             for _, name, typ, *_rest in cols:
-                samples = [r[0] for r in con.execute(f"SELECT DISTINCT {name} FROM {table} LIMIT 4")]
+                samples = [r[0] for r in con.execute(f"SELECT DISTINCT {_ident(name)} FROM {_ident(table)} LIMIT 4")]
                 columns.append({"name": name, "type": typ, "references": fks.get(name), "samples": samples})
-            out.append({"table": table, "rows": con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], "columns": columns})
+            count = con.execute(f"SELECT COUNT(*) FROM {_ident(table)}").fetchone()[0]
+            out.append({"table": table, "rows": count, "columns": columns})
         return out
     finally:
         con.close()
