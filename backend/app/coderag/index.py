@@ -142,7 +142,7 @@ def symbols(idx: dict, name: str, limit: int = 50) -> dict:
         raise ValueError("Give an identifier such as get_store or ChromaStore.search")
     last = name.rsplit(".", 1)[-1]
     def match(symbol: str, path: str) -> bool:  # get_settings, Store.search, app.config.get_settings
-        full = re.sub(r"\.[^./]+$", "", path).replace("/", ".") + "." + symbol
+        full = re.sub(r"(/__init__)?\.[^./]+$", "", path).replace("/", ".") + "." + symbol  # pkg/__init__.py → pkg
         return symbol.rsplit(".", 1)[-1] == last if "." not in name else full == name or full.endswith("." + name)
 
     defs = []
