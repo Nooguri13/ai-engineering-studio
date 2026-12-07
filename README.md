@@ -17,6 +17,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
+| Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
