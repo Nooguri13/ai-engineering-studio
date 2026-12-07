@@ -331,6 +331,9 @@ def run_task(task: str, start_url: str, model: str, max_steps: int = 10, cart: d
                 usage["cost_usd"] += res.cost_usd
                 usage["input_tokens"] += res.input_tokens
                 usage["output_tokens"] += res.output_tokens
+                if should_stop():
+                    status = "cancelled"
+                    break
                 step = {"step": i, "url": url, "title": title, "raw": res.text[:600], "ms": round(res.latency_ms)}
                 try:
                     act = parse_action(res.text, {e["id"]: e for e in obs["elements"]})
