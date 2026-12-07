@@ -1,0 +1,22 @@
+[
+ {"question": "Where is the per-user daily limit on model calls enforced?", "paths": ["backend/app/core/auth.py"]},
+ {"question": "How are emails and credit card numbers redacted from prompts?", "paths": ["backend/app/evals/guardrails.py"]},
+ {"question": "How are keyword and vector search results fused together?", "paths": ["backend/app/rag/advanced.py"]},
+ {"question": "Which code computes the dollar cost of a request from token counts?", "paths": ["backend/app/core/costs.py"]},
+ {"question": "How does the semantic cache decide that a new question matches a cached one?", "paths": ["backend/app/llmops/cache.py"]},
+ {"question": "Where are generated SQL queries prevented from modifying the database?", "paths": ["backend/app/sql/db.py"]},
+ {"question": "How does the text-to-SQL agent repair a query that fails?", "paths": ["backend/app/sql/agent.py"]},
+ {"question": "Where is the Holt-Winters seasonal forecast implemented?", "paths": ["backend/app/timeseries/forecast.py"]},
+ {"question": "How are weights quantized to 4 bits with per-group scales?", "paths": ["backend/app/optim/quant.py"]},
+ {"question": "How does the critic agent decide to send a draft back for rewriting?", "paths": ["backend/app/multiagent/graph.py"]},
+ {"question": "Which code exposes the studio tools over the Model Context Protocol?", "paths": ["backend/app/multiagent/mcp.py"]},
+ {"question": "How does the voice agent stop speaking when the user interrupts?", "paths": ["backend/app/audio/realtime.py"]},
+ {"question": "Where are LoRA adapters trained on the CPU?", "paths": ["backend/app/finetune/lora.py"]},
+ {"question": "How are entities and relations extracted into a knowledge graph?", "paths": ["backend/app/graph/kg.py"]},
+ {"question": "Where are uploaded PDFs turned into text and split into chunks?", "paths": ["backend/app/rag/ingest.py"]},
+ {"question": "How are images searched by a text description?", "paths": ["backend/app/multimodal/vision.py"]},
+ {"question": "Which code recommends items to a user from their past likes?", "paths": ["backend/app/ml/recommender.py"]},
+ {"question": "How is the winner of an A/B test between two prompt versions determined?", "paths": ["backend/app/llmops/abtest.py"]},
+ {"question": "Where are access tokens verified against Supabase's signing keys?", "paths": ["backend/app/core/auth.py"]},
+ {"question": "How are chunks stored and searched in Chroma?", "paths": ["backend/app/rag/vectorstore.py"]}
+]
