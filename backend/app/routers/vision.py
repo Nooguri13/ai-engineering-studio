@@ -103,9 +103,9 @@ def caption_image(file: UploadFile = File(...), provider: str = Form("local")):
 
 @router.post("/classify")
 def classify_image(file: UploadFile = File(...), labels: str = Form(...)):
-    names = list(dict.fromkeys(label.strip() for label in labels.split(",") if label.strip()))[:20]
-    if len(names) < 2:
-        raise HTTPException(400, "Give at least two comma-separated labels")
+    names = list(dict.fromkeys(label.strip() for label in labels.split(",") if label.strip()))
+    if not 2 <= len(names) <= 20:
+        raise HTTPException(400, "Give between 2 and 20 comma-separated labels")
     return {"scores": vision.zero_shot(_image(file), names)}
 
 
