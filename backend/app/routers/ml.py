@@ -97,9 +97,9 @@ def search(q: str, k: int = 5):
 
 
 @router.post("/anomaly/csv")
-async def anomaly_csv(file: UploadFile = File(...), contamination: float = Form(0.05)):
+def anomaly_csv(file: UploadFile = File(...), contamination: float = Form(0.05)):
     try:
-        return anomaly.detect_tabular(await file.read(), contamination)
+        return anomaly.detect_tabular(file.file.read(), contamination)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
 

@@ -17,8 +17,8 @@ class SpeakReq(BaseModel):
 
 
 @router.post("/transcribe")
-async def stt(file: UploadFile = File(...), provider: str = Form("auto")):
-    return transcribe(await file.read(), file.filename or "audio.webm", provider)
+def stt(file: UploadFile = File(...), provider: str = Form("auto")):
+    return transcribe(file.file.read(), file.filename or "audio.webm", provider)
 
 
 @router.post("/speak")
@@ -29,9 +29,9 @@ def tts(req: SpeakReq):
 
 
 @router.post("/voice-chat")
-async def voice_chat(file: UploadFile = File(...), model: str | None = Form(None), speak: bool = Form(True)):
+def voice_chat(file: UploadFile = File(...), model: str | None = Form(None), speak: bool = Form(True)):
     """Voice assistant pipeline: speech -> text -> RAG -> LLM -> speech (like Vapi/voice agents)."""
-    stt_res = transcribe(await file.read(), file.filename or "audio.webm")
+    stt_res = transcribe(file.file.read(), file.filename or "audio.webm")
     usage: dict = {}
     hits, stream = answer_stream(stt_res["text"] or "Hello", model, usage=usage, feature="voice-assistant")
     answer = "".join(stream).strip()
