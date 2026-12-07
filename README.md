@@ -102,6 +102,9 @@ All settings live in `backend/.env` (see `backend/.env.example`).
 | Local models | `LOCAL_CHAT_MODEL`, `LOCAL_EMBEDDING_MODEL`, `LOCAL_STT_MODEL`, `LOCAL_TTS_MODEL`, `ENABLE_LOCAL_LLM` |
 | Supabase pgvector | Run `supabase/schema.sql`, then set `VECTOR_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` (service-role key; the table has row-level security on) |
 | MongoDB | `MONGODB_URI`, `MONGODB_DB` |
+| Supabase Auth (user accounts) | `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public key the browser signs in with), `AUTH_DAILY_MODEL_CALLS` (per-user daily cap, default 200). Only projects still on the legacy JWT secret need `SUPABASE_JWT_SECRET`. |
+
+With `AUTH_MODE=supabase`, every `/api` call needs a Supabase access token. Each user then has a private knowledge base, usage log, recommendation history and set of classifiers. Sign-in supports email and password, magic links and GitHub. In the Supabase dashboard, enable the GitHub provider and add your site URL under Auth → URL Configuration. The backend verifies tokens itself, using the project's JWKS keys (or the legacy HS256 secret), so it doesn't call Supabase on each request.
 
 Changing the embedding model changes the vector dimension. Re-ingest documents after switching, and update `vector(384)` in `supabase/schema.sql` (OpenAI `text-embedding-3-small` is 1536).
 

@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut,
 } from 'lucide-react'
+import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
+import { initAuth, supabase, type AuthConfig } from './auth'
+import Login from './pages/Login'
 import { SystemContext, type SystemInfo } from './useSystem'
 import Dashboard from './pages/Dashboard'
 import KnowledgeBase from './pages/KnowledgeBase'
@@ -57,11 +60,18 @@ const PAGES = [
 export default function App() {
   const [page, setPage] = useState<string>(() => location.hash.slice(1) || 'dashboard')
   const [system, setSystem] = useState<SystemInfo | null>(null)
+  const [authCfg, setAuthCfg] = useState<AuthConfig | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  useEffect(() => { initAuth(setSession).then(setAuthCfg) }, [])
+  const signedIn = !!authCfg && (!authCfg.enabled || !!session)
   const refresh = useCallback(() => { api.get<SystemInfo>('/system').then(setSystem).catch(() => setSystem(null)) }, [])
-  useEffect(refresh, [refresh])
+  useEffect(() => { if (signedIn) refresh() }, [signedIn, session?.user.id, refresh])
   useEffect(() => { location.hash = page }, [page])
   const Current = (PAGES.find((p) => p.id === page) ?? PAGES[0]).el
   const groups = [...new Set(PAGES.map((p) => p.group))]
+
+  if (!authCfg) return <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">Loading…</div>
+  if (!signedIn) return <Login />
 
   return (
     <SystemContext.Provider value={{ system, refresh }}>
@@ -87,7 +97,14 @@ export default function App() {
               </div>
             ))}
           </nav>
-          <div className="mt-4 rounded-lg border border-slate-800 p-3 text-xs text-slate-400">
+          {session && (
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-slate-800 p-2 text-xs text-slate-300">
+              <span className="truncate" title={session.user.email}>{session.user.email ?? 'Signed in'}</span>
+              <button onClick={() => supabase()?.auth.signOut()} aria-label="Sign out" title="Sign out"
+                className="rounded p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"><LogOut className="h-3.5 w-3.5" /></button>
+            </div>
+          )}
+          <div className="mt-2 rounded-lg border border-slate-800 p-3 text-xs text-slate-400">
             {system ? (
               <>
                 <div className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-emerald-400" />Backend online</div>

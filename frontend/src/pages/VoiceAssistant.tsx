@@ -5,7 +5,7 @@ import { ErrorBox, PageHeader, Spinner, UsageBadge } from '../components/ui'
 
 type AudioStats = { duration_s: number; rms_db: number; peak: number; silence_ratio: number; zero_crossing_rate: number; waveform: number[] }
 type Transcript = { text: string; model: string; latency_ms: number; language: string | null; audio: AudioStats; segments: { start: number; end: number; text: string }[] }
-type VoiceResp = { transcript: Transcript; answer: string; sources: Hit[]; llm_usage: Usage; audio?: { mime: string; b64: string; model: string; latency_ms: number } }
+type VoiceResp = { transcript: Transcript; answer: string; sources: Hit[]; llm_usage: Usage; audio?: { mime: string; b64: string; model: string; latency_ms: number }; audio_error?: string }
 
 function Waveform({ data }: { data: number[] }) {
   return (
@@ -42,6 +42,7 @@ export default function VoiceAssistant() {
       const fd = new FormData(); fd.append('file', blob, name)
       const r = await api.form<VoiceResp>('/audio/voice-chat', fd)
       setResult(r)
+      if (r.audio_error) setError(`Answer shown without audio: ${r.audio_error}`)
       if (r.audio) new Audio(`data:${r.audio.mime};base64,${r.audio.b64}`).play().catch(() => {})
     } catch (e) { setError((e as Error).message) } finally { setBusy(null) }
   }

@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     mongodb_uri: str | None = None
     mongodb_db: str = "ai_studio"
 
+    # Auth: off = single shared workspace; supabase = sign-in required, data private per user
+    auth_mode: str = "off"
+    supabase_anon_key: str | None = None  # public key the browser uses to sign in
+    supabase_jwt_secret: str | None = None  # only for projects still on the legacy HS256 JWT secret
+    auth_daily_model_calls: int = 200
+
     # RAG
     chunk_size: int = 800
     chunk_overlap: int = 120

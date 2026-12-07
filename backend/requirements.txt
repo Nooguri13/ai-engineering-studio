@@ -24,6 +24,7 @@ peft==0.22.0
 pydantic-settings==2.16.4
 pymongo==4.20.2
 pypdf==7.3.0
+PyJWT[crypto]==2.15.1
 python-multipart==0.0.34
 scikit-learn==1.9.1
 scipy==1.18.1

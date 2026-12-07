@@ -7,6 +7,7 @@ import numpy as np
 
 from app.audio.processing import SR, analyze, decode, to_wav
 from app.config import get_settings
+from app.core.auth import metered
 from app.core.costs import AUDIO_PRICING
 from app.core.storage import log_usage
 
@@ -25,6 +26,7 @@ def _local_whisper():
     return _stt_model
 
 
+@metered
 def transcribe(data: bytes, filename: str = "audio.webm", provider: str = "auto") -> dict:
     return transcribe_audio(decode(data), provider)
 
@@ -67,6 +69,7 @@ def _local_tts():
     return _tts
 
 
+@metered
 def synthesize(text: str, voice: str = "alloy", provider: str = "auto") -> tuple[bytes, str, dict]:
     """Returns (audio_bytes, mime_type, meta)."""
     s = get_settings()
