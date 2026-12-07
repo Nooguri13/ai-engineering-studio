@@ -396,11 +396,11 @@ def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, p
 
 
 def analyze_image(data: bytes, max_side: int = 2400, max_pages: int = 20) -> tuple[list[PageResult], list[Image.Image]]:
-    """OCR an image; every frame of a multipage TIFF becomes a page (other formats' frames are animation)."""
+    """OCR an image; every frame of a multipage TIFF or DCX fax becomes a page (other formats' frames are animation)."""
     from PIL import ImageSequence
 
     src = Image.open(io.BytesIO(data))
-    n = getattr(src, "n_frames", 1) if src.format == "TIFF" else 1
+    n = getattr(src, "n_frames", 1) if src.format in ("TIFF", "DCX") else 1
     if n > max_pages:
         raise ValueError(f"The image has {n} pages; the limit is {max_pages}")
     pages, previews = [], []
