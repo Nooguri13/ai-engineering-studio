@@ -51,7 +51,8 @@ def encode(tok, ex: dict, max_len: int) -> tuple[list[int], list[int]]:
 
     Over-long examples lose the start of the prompt, never the whole answer, so every row has a training target."""
     p_ids = tok(_prompt_text(tok, ex["prompt"]), add_special_tokens=False)["input_ids"]
-    c_ids = tok(ex["completion"] + tok.eos_token, add_special_tokens=False)["input_ids"][: max_len // 2]
+    c_ids = tok(ex["completion"] + tok.eos_token, add_special_tokens=False)["input_ids"]
+    c_ids = c_ids[: max(max_len - len(p_ids), max_len // 2)]
     p_ids = p_ids[len(p_ids) + len(c_ids) - max_len:] if len(p_ids) + len(c_ids) > max_len else p_ids
     return p_ids + c_ids, [-100] * len(p_ids) + c_ids
 

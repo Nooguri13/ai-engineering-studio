@@ -15,6 +15,9 @@ def test_encode_masks_prompt_tokens():
     answer = [t for t in labels if t != -100]
     assert len(ids) == len(labels) and labels[0] == -100
     assert tok.decode(answer, skip_special_tokens=True) == ex["completion"]
+    long_answer = " ".join(["billing"] * 60)
+    ids, labels = lora.encode(tok, {"prompt": "hi", "completion": long_answer}, 256)
+    assert tok.decode([t for t in labels if t != -100], skip_special_tokens=True) == long_answer
     ids, labels = lora.encode(tok, {"prompt": "word " * 500, "completion": ex["completion"]}, 64)
     assert len(ids) == len(labels) == 64 and tok.decode([t for t in labels if t != -100], skip_special_tokens=True) == ex["completion"]
 
