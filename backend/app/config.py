@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     top_k: int = 4
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
+    # Browser agent: demo sites only unless this is on (then any public website; private addresses stay blocked)
+    browser_allow_internet: bool = False
+
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     static_dir: Path | None = None  # built frontend to serve from the API (single-container deploys)
 

@@ -1,4 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
+pdfplumber==0.11.11
+pypdfium2==5.15.2
+rapidocr-onnxruntime==1.4.4
 torch==2.15.0
 accelerate==1.16.0
 av==19.0.2
@@ -8,6 +11,7 @@ fastapi==0.165.2
 faster-whisper==1.2.1
 httpx==0.28.1
 joblib==1.6.0
+jsonschema==4.26.0
 langchain==1.5.2
 langchain-core==1.9.1
 langchain-openai==1.8.7
@@ -21,11 +25,13 @@ onnxscript==0.7.2
 openai==3.65.0
 pandas==3.1.2
 peft==0.22.0
+playwright==1.65.3
 pydantic-settings==2.16.4
 pymongo==4.20.2
 pypdf==7.3.0
 PyJWT[crypto]==2.15.1
 python-multipart==0.0.34
+regex==2026.12.6
 scikit-learn==1.9.1
 scipy==1.18.1
 sentence-transformers==6.3.0
@@ -34,3 +40,4 @@ supabase==2.34.1
 tiktoken==0.14.0
 transformers==5.26.0
 uvicorn==0.55.0
+wordninja==2.0.0

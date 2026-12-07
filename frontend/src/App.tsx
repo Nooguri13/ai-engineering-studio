@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Skull,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Skull, MousePointerClick, Braces, ScanText, GraduationCap, HeartHandshake,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -15,6 +15,7 @@ import ModelArena from './pages/ModelArena'
 import PromptLab from './pages/PromptLab'
 import Agent from './pages/Agent'
 import MultiAgent from './pages/MultiAgent'
+import BrowserAgent from './pages/BrowserAgent'
 import Classifier from './pages/Classifier'
 import Recommendations from './pages/Recommendations'
 import Anomaly from './pages/Anomaly'
@@ -23,6 +24,8 @@ import Costs from './pages/Costs'
 import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
 import FineTuning from './pages/FineTuning'
+import Distillation from './pages/Distillation'
+import PreferenceTuning from './pages/PreferenceTuning'
 import Multimodal from './pages/Multimodal'
 import BrowserExtension from './pages/BrowserExtension'
 import AdvancedRAG from './pages/AdvancedRAG'
@@ -31,12 +34,15 @@ import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
 import RedTeam from './pages/RedTeam'
+import StructuredOutputs from './pages/StructuredOutputs'
+import DocumentAI from './pages/DocumentAI'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
   { id: 'rag', label: 'RAG Knowledge Base', icon: Database, el: KnowledgeBase, group: 'Generative AI' },
   { id: 'advanced-rag', label: 'Advanced RAG', icon: Layers, el: AdvancedRAG, group: 'Generative AI' },
   { id: 'graphrag', label: 'GraphRAG', icon: GitFork, el: GraphRAG, group: 'Generative AI' },
+  { id: 'docai', label: 'Document AI', icon: ScanText, el: DocumentAI, group: 'Generative AI' },
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
   { id: 'vision', label: 'Multimodal', icon: ImageIcon, el: Multimodal, group: 'Generative AI' },
@@ -45,14 +51,18 @@ const PAGES = [
   { id: 'extension', label: 'Browser Extension', icon: Puzzle, el: BrowserExtension, group: 'Generative AI' },
   { id: 'sql', label: 'Text-to-SQL', icon: Table2, el: TextToSQL, group: 'Generative AI' },
   { id: 'multiagent', label: 'Multi-agent + MCP', icon: Users, el: MultiAgent, group: 'Generative AI' },
+  { id: 'browser-agent', label: 'Browser Agent', icon: MousePointerClick, el: BrowserAgent, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
   { id: 'evals', label: 'Evals & Guardrails', icon: ShieldCheck, el: Evaluation, group: 'LLM Engineering' },
   { id: 'redteam', label: 'Red-teaming', icon: Skull, el: RedTeam, group: 'LLM Engineering' },
   { id: 'finetune', label: 'Fine-tuning Lab', icon: SlidersHorizontal, el: FineTuning, group: 'LLM Engineering' },
+  { id: 'distill', label: 'Distillation', icon: GraduationCap, el: Distillation, group: 'LLM Engineering' },
+  { id: 'dpo', label: 'Preference Tuning', icon: HeartHandshake, el: PreferenceTuning, group: 'LLM Engineering' },
   { id: 'llmops', label: 'LLMOps', icon: Activity, el: LLMOps, group: 'LLM Engineering' },
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
+  { id: 'structured', label: 'Structured Outputs', icon: Braces, el: StructuredOutputs, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },
