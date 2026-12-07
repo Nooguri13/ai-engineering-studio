@@ -164,12 +164,16 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
             if t["weak"] and not e["weak"]:
                 continue
             if e["weak"] and not t["weak"]:
-                e.update(relation=t["relation"], weak=False, evidence=[], docs=[], weight=0.0)
+                e.update(relation=t["relation"], weak=False, evidence=[], docs=[], rel_docs={}, weight=0.0)
             elif not t["weak"] and t["relation"] not in e["relation"].split("; "):
                 e["relation"] += f"; {t['relation']}"
         else:
-            g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], docs=[], weight=0.0)
+            g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], docs=[], rel_docs={}, weight=0.0)
         e = g.edges[a, b]
+        # which documents state each relation, so deleting a document also drops the relations only it stated
+        docs_for_rel = e["rel_docs"].setdefault(t["relation"] if t["relation"] in e["relation"].split("; ") else e["relation"], [])
+        if t["doc_id"] not in docs_for_rel:
+            docs_for_rel.append(t["doc_id"])
         e["weight"] += 0.3 if t["weak"] else 1.0
         new_doc = all(ev["doc_id"] != t["doc_id"] for ev in e["evidence"])
         if new_doc or (len(e["evidence"]) < 3 and not any(ev["text"] == t["evidence"] for ev in e["evidence"])):
@@ -214,6 +218,11 @@ def remove_doc(doc_id: str) -> None:
             d["evidence"] = [ev for ev in d["evidence"] if ev.get("doc_id") != doc_id]
             if not d["docs"]:
                 g.remove_edge(a, b)
+                continue
+            if "rel_docs" in d:
+                d["rel_docs"] = {r: ds for r, ds in ((r, [x for x in ds if x != doc_id]) for r, ds in d["rel_docs"].items()) if ds}
+                if kept := [r for r in d["relation"].split("; ") if r in d["rel_docs"]]:
+                    d["relation"] = "; ".join(kept)
         g.remove_nodes_from([n for n in list(g.nodes) if g.degree(n) == 0])
         for n in g.nodes:
             g.nodes[n]["sources"] = sorted({ev["source"] for *_, d in [*g.out_edges(n, data=True), *g.in_edges(n, data=True)]
