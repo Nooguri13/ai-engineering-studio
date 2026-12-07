@@ -183,6 +183,8 @@ def _run(job: Job, train: list[dict], evals: list[dict]) -> None:
 
         job.phase = "Evaluating fine-tuned model"
         job.result = evaluate(model, tok, evals)
+        if job.cancel:
+            raise Cancelled
         out = adapters_dir() / job.name
         model.save_pretrained(out)
         meta = {"name": job.name, "base_model": job.base_model, "params": p, "created": time.time(),
