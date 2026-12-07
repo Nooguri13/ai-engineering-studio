@@ -199,7 +199,6 @@ def _run(job: GenJob) -> None:
             job.done += 1
         if not job.rows:
             raise ValueError("Every generated ticket was filtered out; try another teacher or more tickets")
-        _save(job)  # the tickets are usable even if the optional teacher scoring below fails
         if llm_teacher and p["evaluate_teacher"]:
             job.phase = "Teacher classifying the real test tickets"
             try:
@@ -208,7 +207,7 @@ def _run(job: GenJob) -> None:
                 raise
             except Exception as e:  # noqa: BLE001
                 job.teacher_eval_error = f"Teacher scoring failed; the dataset was saved without it: {e}"
-            _save(job)
+        _save(job)  # only once everything has finished, so a cancelled run never replaces or revives a dataset
         job.status, job.phase = "completed", "Done"
     except lora.Cancelled:
         job.status, job.phase = "cancelled", "Cancelled"
