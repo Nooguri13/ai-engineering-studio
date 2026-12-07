@@ -20,6 +20,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
+| Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
 
 ## Architecture
 
@@ -105,7 +106,7 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`.
 3. **Prompt engineering**: compare strategies in Prompt Lab.
 4. **Model selection and cost**: Model Arena and Cost Calculator.
-5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
+5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection. Then Forecasting: compare models with a backtest before trusting one, and alert on residuals rather than raw values.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
 8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.

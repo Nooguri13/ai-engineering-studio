@@ -1,0 +1,58 @@
+"""Time-series: models, rolling-origin backtest, robust anomaly alerts, CUSUM level shifts, CSV upload."""
+import numpy as np
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.timeseries import forecast as ts
+
+client = TestClient(app)
+
+
+def test_forecast_every_model_with_intervals():
+    for model in ts.MODELS:
+        r = client.post("/api/forecast/run", json={"model": model, "horizon": 14}).json()
+        assert len(r["forecast"]) == 14 and r["dates"][0] == "2027-01-01"
+        assert all(lo <= f <= hi for lo, f, hi in zip(r["lower"], r["forecast"], r["upper"]))
+    assert client.post("/api/forecast/run", json={"model": "prophet"}).status_code == 400
+
+
+def test_holt_winters_learns_weekly_season():
+    t = np.arange(140)
+    y = 100 + np.array([0, 5, 5, 5, 5, -20, -30])[t % 7]
+    _, pred, _ = ts.fit_predict(y.astype(float), "holt_winters", 7)
+    assert np.allclose(pred, y[:7], atol=3)
+
+
+def test_backtest_ranks_models():
+    r = client.post("/api/forecast/backtest", json={"horizon": 28, "folds": 4}).json()
+    assert {x["model"] for x in r["results"]} == set(ts.MODELS)
+    assert r["best"] in ("seasonal_naive", "holt_winters")
+    assert r["results"][0]["mae"] <= r["results"][-1]["mae"]
+
+
+def test_anomaly_alerts_find_injected_events():
+    r = client.post("/api/forecast/anomalies", json={}).json()
+    starts = {a["start"] for a in r["alerts"]}
+    assert {"2025-07-20", "2026-02-15", "2026-06-05"} <= starts
+    assert r["score"]["recall"] == 1.0
+    assert [s["date"] for s in r["level_shifts"]] == ["2026-10-13"]
+
+
+def test_cusum_ignores_single_spikes():
+    rng = np.random.default_rng(0)
+    resid = rng.normal(0, 1, 300)
+    resid[100] = 40
+    assert ts.cusum(resid) == []
+    resid[200:] += 3
+    assert ts.cusum(resid)[0]["index"] in range(195, 206)
+
+
+def test_csv_upload_and_custom_series():
+    csv = "day,sales\n" + "\n".join(f"2025-01-{d:02d},{100 + d}" for d in range(1, 32)) + "\n2025-02-02,140\n"
+    up = client.post("/api/forecast/upload", files={"file": ("s.csv", csv, "text/csv")}).json()
+    assert len(up["dates"]) == 33 and up["values"][31] == 135.5  # 2025-02-01 interpolated
+    r = client.post("/api/forecast/run", json={"series": {"dates": up["dates"], "values": up["values"]}, "model": "naive", "horizon": 3}).json()
+    assert r["forecast"] == [140.0] * 3
+    assert client.post("/api/forecast/upload", files={"file": ("x.csv", "a,b\nx,y\n", "text/csv")}).status_code == 400
+    bad = {"series": {"dates": up["dates"][:30], "values": up["values"]}}
+    assert client.post("/api/forecast/run", json=bad).status_code == 422

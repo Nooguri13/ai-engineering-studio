@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
+  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags, TrendingUp,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -13,6 +13,7 @@ import Agent from './pages/Agent'
 import Classifier from './pages/Classifier'
 import Recommendations from './pages/Recommendations'
 import Anomaly from './pages/Anomaly'
+import Forecasting from './pages/Forecasting'
 import Costs from './pages/Costs'
 import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
@@ -30,6 +31,7 @@ const PAGES = [
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },
+  { id: 'forecast', label: 'Forecasting', icon: TrendingUp, el: Forecasting, group: 'Machine Learning' },
 ] as const
 
 export default function App() {
