@@ -10,7 +10,8 @@ export async function initAuth(onSession: (s: Session | null) => void): Promise<
   const cfg: AuthConfig = await fetch('/api/auth/config').then((r) => r.json())
     .catch(() => ({ enabled: false, supabase_url: null, anon_key: null }))
   if (cfg.enabled && cfg.supabase_url && cfg.anon_key) {
-    client = createClient(cfg.supabase_url, cfg.anon_key)
+    // PKCE: a sign-in callback only completes in the browser that started it (no login CSRF via crafted links).
+    client = createClient(cfg.supabase_url, cfg.anon_key, { auth: { flowType: 'pkce' } })
     const { data } = await client.auth.getSession()
     token = data.session?.access_token ?? null
     onSession(data.session)
