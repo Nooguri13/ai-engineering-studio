@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+from app.evals.guardrails import check_history, check_input, check_output
 from app.rag.ingest import extract_text, ingest_text
 from app.rag.pipeline import answer_stream, retrieve
 from app.rag.vectorstore import get_vector_store
@@ -32,6 +33,10 @@ class ChatReq(BaseModel):
     history: list[dict] = []
     k: int = 4
     category: str | None = None
+    guardrails: bool = False
+
+
+BLOCKED_REPLY = "This request was blocked by the prompt-injection guardrail."
 
 
 @router.post("/upload")
@@ -78,13 +83,26 @@ def search(req: SearchReq):
 def chat_stream(req: ChatReq):
     def gen():
         usage: dict = {}
-        hits, stream = answer_stream(req.question, req.model, req.history, req.k, req.category, usage)
+        question, history = req.question, req.history
+        if req.guardrails:
+            guard = check_input(question)
+            yield f"event: guardrails\ndata: {json.dumps(guard)}\n\n"
+            if guard["blocked"]:
+                yield f"event: token\ndata: {json.dumps(BLOCKED_REPLY)}\n\n"
+                yield f"event: done\ndata: {json.dumps(usage)}\n\n"
+                return
+            question, history = guard["redacted"], check_history(req.history[-12:])
+        hits, stream = answer_stream(question, req.model, history, req.k, req.category, usage)
         yield f"event: sources\ndata: {json.dumps(hits)}\n\n"
+        answer = []
         try:
             for tok in stream:
+                answer.append(tok)
                 yield f"event: token\ndata: {json.dumps(tok)}\n\n"
         except Exception as e:  # noqa: BLE001
             yield f"event: error\ndata: {json.dumps(str(e))}\n\n"
+        if req.guardrails:
+            yield f"event: output_guardrails\ndata: {json.dumps(check_output(''.join(answer)))}\n\n"
         yield f"event: done\ndata: {json.dumps(usage)}\n\n"
 
     return StreamingResponse(gen(), media_type="text/event-stream")
