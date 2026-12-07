@@ -1,5 +1,7 @@
+import re
+
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.llmops import abtest, cache, prompts, tracing
 from app.llmops.service import run_prompt
@@ -20,6 +22,13 @@ class NewVersion(BaseModel):
 class LabelReq(BaseModel):
     label: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")
     version: int = Field(ge=1)
+
+    @field_validator("label")
+    @classmethod
+    def not_version_like(cls, v: str) -> str:
+        if re.fullmatch(r"v\d+", v):
+            raise ValueError('"v<number>" is reserved for versions')
+        return v
 
 
 class RunReq(BaseModel):

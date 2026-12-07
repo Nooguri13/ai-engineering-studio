@@ -48,6 +48,7 @@ export default function LLMOps() {
   const [items, setItems] = useState<Item[]>([])
   const [values, setValues] = useState<Record<string, string>>({})
   const [target, setTarget] = useState('production')
+  const isVersion = (t: string) => /^v\d+$/.test(t)
   const [useCache, setUseCache] = useState(true)
   const [threshold, setThreshold] = useState(0.92)
   const [run, setRun] = useState<RunRes | null>(null)
@@ -61,7 +62,7 @@ export default function LLMOps() {
 
   const prompt = prompts.find((p) => p.name === name)
   const versions = prompt?.versions ?? []
-  const current = target.startsWith('v') ? versions.find((v) => `v${v.version}` === target) : versions.find((v) => v.version === prompt?.labels[target])
+  const current = isVersion(target) ? versions.find((v) => `v${v.version}` === target) : versions.find((v) => v.version === prompt?.labels[target])
   const refresh = useCallback(async () => {
     const [p, t, c] = await Promise.all([
       api.get<{ prompts: Prompt[] }>('/llmops/prompts'), api.get<{ traces: Trace[] }>('/llmops/traces'), api.get<CacheStats>('/llmops/cache'),
@@ -84,7 +85,7 @@ export default function LLMOps() {
   const runPrompt = () => act('Running prompt…', async () => {
     const r = await api.post<RunRes>('/llmops/run', {
       name, values, model, use_cache: useCache, threshold,
-      ...(target.startsWith('v') ? { version: Number(target.slice(1)) } : { label: target }),
+      ...(isVersion(target) ? { version: Number(target.slice(1)) } : { label: target }),
     })
     setRun(r); setTrace(r.trace)
   })
