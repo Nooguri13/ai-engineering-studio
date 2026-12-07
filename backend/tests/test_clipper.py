@@ -45,7 +45,8 @@ def test_z_rejects_bad_input():
 
 def test_summarize_stuff_and_map_reduce_and_save():
     short = client.post("/api/clipper/summarize", json={"url": URL, "title": "t", "text": ARTICLE}).json()
-    assert short["strategy"] == "stuff" and short["chunks"] == 1 and short["summary"]
+    assert short["strategy"] == "stuff" and short["chunks"] == 1 and "HNSW" in short["summary"]
+    assert "cannot answer free-form" not in short["summary"]
     url = "https://example.com/long"
     long = client.post("/api/clipper/summarize",
                        json={"url": url, "title": "Long read", "text": ARTICLE * 12, "style": "bullets", "save": True}).json()
@@ -59,7 +60,7 @@ def test_ask_page_without_saving():
     text = "Cats sleep a lot. " * 30 + "The Eiffel Tower is in Paris and was finished in 1889. " + "Dogs bark. " * 30
     r = client.post("/api/clipper/ask", json={"url": url, "title": "Mixed", "text": text,
                                               "question": "When was the Eiffel Tower finished?", "k": 2}).json()
-    assert "1889" in r["excerpts"][0]["text"] and r["answer"]
+    assert "1889" in r["excerpts"][0]["text"] and "1889" in r["answer"]
     assert _clips(url) == []
 
 

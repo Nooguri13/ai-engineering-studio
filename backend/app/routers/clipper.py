@@ -130,14 +130,14 @@ def summarize(req: SummarizeReq):
         notes = []
         for i, c in enumerate(chunks):
             r = chat([{"role": "system", "content": system},
-                      {"role": "user", "content": f"Part {i + 1}/{len(chunks)} of \"{req.title}\":\n\n{c}\n\n"
-                                                  "Summarize this part in 3-4 sentences."}],
+                      {"role": "user", "content": f"Context: part {i + 1}/{len(chunks)} of \"{req.title}\":\n\n{c}\n\n"
+                                                  "Question: Summarize this part in 3-4 sentences."}],
                      req.model, temperature=0.2, max_tokens=200, feature="clipper-map")
             _add_usage(usage, r)
             notes.append(r.text)
         text = "\n\n".join(f"Part {i + 1}: {n}" for i, n in enumerate(notes))
     r = chat([{"role": "system", "content": system},
-              {"role": "user", "content": f"Title: {req.title}\nURL: {req.url}\n\n{text}\n\n{STYLES[req.style]}"}],
+              {"role": "user", "content": f"Title: {req.title}\nURL: {req.url}\n\nContext:\n{text}\n\nQuestion: {STYLES[req.style]}"}],
              req.model, temperature=0.2, max_tokens=500, feature="clipper-summarize")
     _add_usage(usage, r)
     saved = _save("summary", req.title, req.url, r.text)["doc_id"] if req.save and r.text.strip() else None
@@ -154,10 +154,10 @@ def ask(req: AskReq):
     vecs = embed_texts([req.question] + chunks)
     scores = vecs[1:] @ vecs[0]
     top = sorted(range(len(chunks)), key=lambda i: -scores[i])[: req.k]
-    context = "\n\n".join(f"[{n + 1}] {chunks[i]}" for n, i in enumerate(sorted(top)))
+    context = "\n\n".join(f"[{n + 1}] {chunks[i]}" for n, i in enumerate(top))
     r = chat([{"role": "system", "content": "Answer the question using only the page excerpts. "
                                             "If they do not contain the answer, say so."},
-              {"role": "user", "content": f"Page: {req.title}\n\nExcerpts:\n{context}\n\nQuestion: {req.question}"}],
+              {"role": "user", "content": f"Page: {req.title}\n\nContext:\n{context}\n\nQuestion: {req.question}"}],
              req.model, temperature=0.2, max_tokens=400, feature="clipper-ask")
     usage: dict = {}
     _add_usage(usage, r)
