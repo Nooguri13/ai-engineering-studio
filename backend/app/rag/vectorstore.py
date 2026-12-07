@@ -95,9 +95,15 @@ class SupabaseStore:
                  "score": round(r["similarity"], 4)} for r in res.data]
 
     def documents(self) -> list[dict]:
-        res = self._scoped(self.client.table("documents").select("metadata")).execute()
+        rows, page = [], 1000
+        while True:
+            res = (self._scoped(self.client.table("documents").select("id,metadata")).order("id")
+                   .range(len(rows), len(rows) + page - 1).execute())
+            rows += res.data
+            if len(res.data) < page:
+                break
         docs: dict[str, dict] = {}
-        for r in res.data:
+        for r in rows:
             m = r["metadata"]
             d = docs.setdefault(m["doc_id"], {"doc_id": m["doc_id"], "source": m["source"],
                                               "category": m.get("category", ""), "chunks": 0})
