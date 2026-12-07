@@ -105,6 +105,8 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
     try:
         _, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/ok", {"Cookie": "a=1"}, None)
         assert status == 200 and body == f"host=public.test:{port}".encode()
+        with pytest.raises(ag.Blocked, match="internal.test"):  # redirect hops are checked too
+            ag.fetch_public("GET", f"http://public.test:{port}/hop", {"Authorization": "x"}, None)
         with pytest.raises(ag.Blocked, match="internal.test"):
             ag.fetch_public("GET", f"http://public.test:{port}/hop", {}, None)
     finally:
@@ -151,6 +153,10 @@ def test_agent_follows_new_tab_and_honours_stop(monkeypatch):
                            {"action": "done", "answer": "ok"}])
     res = ag.run_task("open help", "https://shop.demo/", "x", 5, screenshots=False)
     assert res["final_url"] == "https://help.demo/" and res["steps"][1]["url"] == "https://help.demo/"
+    scripted(monkeypatch, [lambda p: {"action": "click", "id": find(p, r'link "Help center"')}, {"action": "back"},
+                           {"action": "done", "answer": "ok"}])
+    res = ag.run_task("open help and come back", "https://shop.demo/", "x", 5, screenshots=False)
+    assert res["final_url"] == "https://shop.demo/" and res["steps"][2]["url"] == "https://shop.demo/"
     stop = {"now": False}
 
     def chat(messages, model, **kw):
@@ -165,6 +171,7 @@ def test_agent_follows_new_tab_and_honours_stop(monkeypatch):
 def test_graders_need_the_exact_result():
     price, ret, flight = (BY_ID[k]["check"] for k in ("price-lookup", "return-window", "cheapest-flight"))
     assert price({}, "It costs $1,099.00")[0] and not price({}, "$11,099")[0]
+    assert price({}, "USD 1 099")[0] and price({}, "1\u202f099 $")[0] and not price({}, "$11 099")[0]
     assert ret({}, "30 days")[0] and not ret({}, "130 days")[0]
     assert flight({}, "$219 on 2027-03-14")[0] and not flight({}, "$2,190")[0]
     order = {"items": {"sleeve-14": 1}, "shipping": "standard", "name": "Alan Turing", "email": "bob@example.com"}
