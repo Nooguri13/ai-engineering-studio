@@ -131,7 +131,7 @@ def quota_slot():
 
     limit = get_settings().auth_daily_model_calls
     with _quota_lock:
-        if get_store().count("usage", since=time.time() - 86400) + _inflight[uid] >= limit:
+        if get_store().count("usage", since=time.time() - 86400, exclude_feature="embeddings") + _inflight[uid] >= limit:
             raise QuotaExceeded(f"Daily limit of {limit} model calls reached for your account; try again tomorrow")
         _inflight[uid] += 1
     try:
@@ -144,7 +144,7 @@ def quota_slot():
 
 
 def metered(fn):
-    """Count a provider/CPU-heavy call (speech, paid embeddings) against the caller's daily quota."""
+    """Count a provider/CPU-heavy call (e.g. speech) against the caller's daily quota."""
     @wraps(fn)
     def run(*args, **kwargs):
         with quota_slot():

@@ -35,10 +35,13 @@ class SQLiteStore:
             ).fetchall()
         return [json.loads(r[0]) for r in rows]
 
-    def count(self, collection: str, since: float = 0) -> int:
+    def count(self, collection: str, since: float = 0, exclude_feature: str | None = None) -> int:
+        skip = " AND json_extract(doc, '$.feature') IS NOT ?" if exclude_feature else ""
         with self._lock:
-            return self.conn.execute(f"SELECT COUNT(*) FROM events WHERE collection=? AND ts>=?{self._user_sql()}",
-                                     (collection, since, *self._user_arg())).fetchone()[0]
+            return self.conn.execute(
+                f"SELECT COUNT(*) FROM events WHERE collection=? AND ts>=?{skip}{self._user_sql()}",
+                (collection, since, *((exclude_feature,) if exclude_feature else ()), *self._user_arg()),
+            ).fetchone()[0]
 
     def clear(self, collection: str) -> None:
         with self._lock:
@@ -69,8 +72,9 @@ class MongoStore:
         cur = self.db[collection].find(_user_filter(), {"_id": 0}).sort("ts", -1).limit(limit)
         return list(cur)
 
-    def count(self, collection: str, since: float = 0) -> int:
-        return self.db[collection].count_documents({**_user_filter(), "ts": {"$gte": since}})
+    def count(self, collection: str, since: float = 0, exclude_feature: str | None = None) -> int:
+        skip = {"feature": {"$ne": exclude_feature}} if exclude_feature else {}
+        return self.db[collection].count_documents({**_user_filter(), **skip, "ts": {"$gte": since}})
 
     def clear(self, collection: str) -> None:
         self.db[collection].delete_many(_user_filter())

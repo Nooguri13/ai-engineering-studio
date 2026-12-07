@@ -154,3 +154,17 @@ def test_voice_chat_keeps_answer_when_speech_quota_runs_out(client, monkeypatch)
     r = client.post("/api/audio/voice-chat", files={"file": ("a.wav", b"x")}, data={"model": "echo:extractive"},
                     headers=hdr("ivy"))
     assert r.status_code == 200 and r.json()["answer"] and "Daily limit" in r.json()["audio_error"]
+
+
+def test_embedding_usage_does_not_count_toward_quota(client, monkeypatch):
+    from app.core.storage import get_store, log_usage
+
+    monkeypatch.setattr(auth.get_settings(), "auth_daily_model_calls", 1)
+    token = auth._user.set({"sub": "emb-user"})
+    try:
+        log_usage("embeddings", "text-embedding-3-small", "openai", 10, 0, 0.0, 1.0)
+        with auth.quota_slot():
+            pass
+        assert get_store().count("usage", exclude_feature="embeddings") == 0
+    finally:
+        auth._user.reset(token)

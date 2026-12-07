@@ -23,5 +23,5 @@ def me():
     if not auth.enabled():
         return {"user": None, "auth": False}
     limit = get_settings().auth_daily_model_calls
-    used = get_store().count("usage", since=time.time() - 86400)
+    used = get_store().count("usage", since=time.time() - 86400, exclude_feature="embeddings")
     return {"user": auth.current_user(), "auth": True, "quota": {"daily_model_calls": limit, "used_24h": used}}
