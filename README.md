@@ -12,6 +12,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | RAG Knowledge Base | Upload PDF/TXT/MD, chat with documents, see cited source chunks | Chunking (LangChain), embeddings, vector DB, retrieval, streaming (SSE), prompt templates |
 | Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
 | Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
+| Multimodal | Search images by text or by image, caption them, classify against any labels, and generate images from text | CLIP embeddings, image vector search, BLIP captioning, zero-shot image classification, diffusion (BK-SDM-Tiny / gpt-image-1-mini) |
 | AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
 | Model Arena | Same prompt to several models in parallel; compare answer, latency, tokens, cost | Multi-model, OpenAI vs. open source |
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
@@ -108,5 +109,6 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 4. **Model selection and cost**: Model Arena and Cost Calculator.
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
+   Then **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
 8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.

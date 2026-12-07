@@ -3,6 +3,7 @@ torch==2.15.0
 accelerate==1.16.0
 av==19.0.2
 chromadb==1.5.9
+diffusers==0.43.0
 fastapi==0.165.2
 faster-whisper==1.2.1
 httpx==0.28.1
