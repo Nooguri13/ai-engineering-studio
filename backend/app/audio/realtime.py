@@ -18,6 +18,7 @@ import numpy as np
 from fastapi import WebSocket, WebSocketDisconnect
 
 from app.audio.processing import SR
+from app.core.auth import metered
 from app.audio.speech import synthesize, transcribe_audio
 from app.config import get_settings
 from app.providers.llm import stream_chat
@@ -248,7 +249,7 @@ class VoiceSession:
         try:
             if audio is not None:
                 async with self.stt_lock:
-                    r = await asyncio.to_thread(transcribe_audio, audio, self.cfg["stt"])
+                    r = await asyncio.to_thread(metered(transcribe_audio), audio, self.cfg["stt"])
                 text, metrics["stt_ms"] = r["text"], ms()
                 await self.send(type="transcript", turn=turn, text=text, model=r["model"],
                                 audio_s=round(len(audio) / SR, 2))

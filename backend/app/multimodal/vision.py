@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from app.config import get_settings
-from app.core.auth import user_data_dir, user_scope
+from app.core.auth import metered, user_data_dir, user_scope
 from app.core.costs import IMAGE_PRICING, IMAGE_PROMPT_PRICE_PER_TOKEN, estimate_cost
 from app.core.storage import log_usage
 
@@ -108,6 +108,7 @@ def zero_shot(img: Image.Image, labels: list[str]) -> list[dict]:
                    for label, p, s in zip(labels, probs, sims)), key=lambda r: -r["score"])
 
 
+@metered
 def caption(img: Image.Image, provider: str = "local") -> dict:
     s = get_settings()
     start = time.perf_counter()
@@ -139,6 +140,7 @@ def caption(img: Image.Image, provider: str = "local") -> dict:
     return {"caption": text, "model": model, "provider": provider, "latency_ms": round(latency), "cost_usd": cost}
 
 
+@metered
 def generate(prompt: str, provider: str = "local", steps: int = 20, size: int = 384, seed: int | None = None,
              negative_prompt: str | None = None) -> dict:
     s = get_settings()
