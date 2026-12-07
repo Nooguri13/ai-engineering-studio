@@ -31,13 +31,20 @@ STYLES = {
 }
 PREFIXES = {"page": "[page] ", "selection": "[selection] ", "summary": "[summary] "}  # every clip has one, so titles cannot spoof a kind
 _SAVE_LOCK = threading.Lock()  # ingest + replace must not interleave for the same URL
-_SECRET_PARAM = re.compile(r"^(x-amz-|x-goog-)|(^|[_-])(token|sig|signature|secret|key|apikey|auth|password|credential|code|session)s?$", re.I)
+_SECRET_WORDS = {"token", "sig", "signature", "secret", "key", "apikey", "auth", "password", "credential", "code",
+                 "session"}
+
+
+def _secret_param(name: str) -> bool:
+    """Match names whose last word is a credential word: access_token, accessToken, X-Amz-Signature (not keyword)."""
+    words = re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name)
+    return name.lower().startswith(("x-amz-", "x-goog-")) or bool(words) and words[-1].lower().rstrip("s") in _SECRET_WORDS
 
 
 def clean_url(url: str) -> str:
     """Drop query parameters that look like credentials (signed URLs, OAuth codes) before storing the URL."""
     parts = urlsplit(url)
-    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _SECRET_PARAM.search(k)]
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _secret_param(k)]
     route = parts.fragment if parts.fragment[:1] in ("/", "!") and "=" not in parts.fragment else ""  # SPA routes only
     return urlunsplit(parts._replace(query=urlencode(query), fragment=route))
 

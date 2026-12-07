@@ -83,6 +83,7 @@ def test_signed_url_params_are_not_stored():
     assert _clips("https://files.example.com/doc?id=7")
     from app.routers.clipper import clean_url
     assert clean_url("https://s.example.com/?keyword=rag&zipcode=1&api_key=x") == "https://s.example.com/?keyword=rag&zipcode=1"
+    assert clean_url("https://s.example.com/p?accessToken=x&apiKey=y&page=2") == "https://s.example.com/p?page=2"
     assert clean_url("https://app.example.com/#/docs/2") == "https://app.example.com/#/docs/2"
     assert clean_url("https://app.example.com/cb#access_token=x") == "https://app.example.com/cb"
 
