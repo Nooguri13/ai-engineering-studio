@@ -156,7 +156,9 @@ def schema_prompt() -> str:
     """Schema as CREATE TABLE statements with sample values: the context an LLM needs to write correct SQL."""
     lines = []
     for t in schema():
-        cols = ",\n".join(f"  {c['name']} {c['type']}" + (f" REFERENCES {c['references']}" if c["references"] else "")
-                          + f"  -- e.g. {', '.join(map(str, c['samples'][:3]))}" for c in t["columns"])
+        n = len(t["columns"])
+        cols = "\n".join(f"  {c['name']} {c['type']}" + (" REFERENCES {}({})".format(*c["references"].split(".")) if c["references"] else "")
+                         + ("," if i < n - 1 else "") + f"  -- e.g. {', '.join(map(str, c['samples'][:3]))}"
+                         for i, c in enumerate(t["columns"]))
         lines.append(f"CREATE TABLE {t['table']} (  -- {t['rows']} rows\n{cols}\n);")
     return "\n".join(lines) + "\n\nNotes:\n" + "\n".join(f"- {n}" for n in NOTES)
