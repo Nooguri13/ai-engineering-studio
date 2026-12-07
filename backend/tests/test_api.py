@@ -102,13 +102,12 @@ def test_serves_built_frontend(tmp_path, monkeypatch):
         importlib.reload(app.main)
 
 
-def test_rejects_unconfigured_local_model():
+def test_rejects_unconfigured_local_model(monkeypatch):
     import pytest
 
-    from app.providers.llm import stream_chat
     from app.config import get_settings
+    from app.providers.llm import stream_chat
 
-    if not get_settings().enable_local_llm:
-        pytest.skip("local LLM disabled")
+    monkeypatch.setattr(get_settings(), "enable_local_llm", True)
     with pytest.raises(ValueError, match="Unknown local model"):
         list(stream_chat([{"role": "user", "content": "hi"}], "local:someone/huge-model"))
