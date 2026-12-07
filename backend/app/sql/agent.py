@@ -40,7 +40,7 @@ REVENUE = "ROUND(SUM(i.quantity * i.unit_price), 2)"
 METRICS = [  # (keywords, alias, expression); first match wins, so specific phrases come first
     (("average order value", "aov", "avg order value"), "avg_order_value", f"ROUND(SUM(i.quantity * i.unit_price) / COUNT(DISTINCT o.id), 2)"),
     (("units", "quantity", "items sold"), "units_sold", "SUM(i.quantity)"),
-    (("how many customers", "number of customers", "customers count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
+    (("how many customers", "number of customers", "customers count", "customer count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
     (("how many orders", "number of orders", "order count"), "orders", "COUNT(DISTINCT o.id)"),
     (("revenue", "sales", "sold", "earn", "income", "money"), "revenue", REVENUE),
     (("orders",), "orders", "COUNT(DISTINCT o.id)"),
@@ -92,7 +92,7 @@ def rule_based_sql(question: str) -> str:
     timeline = dim[0] in ("month", "year")
     top = re.search(r"\b(?:top|best|biggest|largest)\s+(\d+)", q)
     bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
-    limit = int((top or bottom).group(1)) if (top or bottom) else (None if timeline else 10)
+    limit = int((top or bottom).group(1)) if (top or bottom) else None
     order = "1" if timeline else f"2 {'ASC' if bottom else 'DESC'}"
     group = "c.id" if dim[0] == "customer" else "1"  # names aren't unique
     return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
@@ -156,7 +156,10 @@ def ask(question: str, model: str | None, max_attempts: int = 3, summary: bool =
     else:
         messages = [{"role": "user", "content": SQL_PROMPT.format(schema=db.schema_prompt(), question=question)}]
         for n in range(max_attempts):
-            r = chat(messages, model, temperature=0.0, max_tokens=400, feature="text_to_sql")
+            try:
+                r = chat(messages, model, temperature=0.0, max_tokens=400, feature="text_to_sql")
+            except Exception as e:  # noqa: BLE001 - provider SDKs raise many types
+                raise ValueError(f"LLM call failed: {e}") from e
             cost += r.cost_usd
             sql = extract_sql(r.text)
             try:
@@ -179,5 +182,5 @@ def ask(question: str, model: str | None, max_attempts: int = 3, summary: bool =
 
 def same_result(a: dict, b: dict) -> bool:
     """Execution accuracy: compare result sets (order-insensitive, floats rounded, column names ignored)."""
-    norm = lambda rows: sorted((tuple(round(v, 1) if isinstance(v, float) else v for v in r) for r in rows), key=repr)  # noqa: E731
+    norm = lambda rows: sorted((tuple(round(v, 2) if isinstance(v, float) else v for v in r) for r in rows), key=repr)  # noqa: E731
     return norm(a["rows"]) == norm(b["rows"])

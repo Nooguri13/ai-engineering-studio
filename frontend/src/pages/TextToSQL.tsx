@@ -87,7 +87,7 @@ export default function TextToSQL() {
 
         <div className="card space-y-3 xl:col-span-3">
           <div className="flex flex-wrap gap-2">
-            <input className="input flex-1" value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && ask()} />
+            <input className="input flex-1" value={question} onChange={(e) => setQuestion(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && !busy && ask()} />
             {system && <ModelSelect models={system.models} value={model} onChange={setModel} />}
             <button className="btn" disabled={!!busy || question.trim().length < 3} onClick={ask}><Send className="h-4 w-4" />Ask</button>
           </div>
