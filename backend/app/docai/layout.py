@@ -405,6 +405,8 @@ def analyze_image(data: bytes, max_side: int = 2400, max_pages: int = 20) -> tup
         raise ValueError(f"The image has {n} pages; the limit is {max_pages}")
     pages, previews = [], []
     for i, frame in enumerate(itertools.islice(ImageSequence.Iterator(src), n)):
+        if frame.size[0] * frame.size[1] > (Image.MAX_IMAGE_PIXELS or MAX_PIXELS):  # Pillow checks only the first frame
+            raise ValueError(f"Page {i + 1} is too large ({frame.size[0]}x{frame.size[1]} pixels)")
         img = frame.convert("RGB")
         if max(img.size) > max_side:
             img.thumbnail((max_side, max_side))
