@@ -97,7 +97,7 @@ export default function FineTuning() {
   }
 
   const train = async () => {
-    setError(null); setJob(null)
+    setError(null)
     try {
       const examples = useCustom ? parseJsonl(custom) : undefined
       const j = await api.post<Job>('/finetune/jobs', { name, base_model: base, examples, ...hp })
