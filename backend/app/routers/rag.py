@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from app.evals.guardrails import check_input, check_output
+from app.evals.guardrails import check_history, check_input, check_output
 from app.rag.ingest import extract_text, ingest_text
 from app.rag.pipeline import answer_stream, retrieve
 from app.rag.vectorstore import get_vector_store
@@ -83,7 +83,7 @@ def search(req: SearchReq):
 def chat_stream(req: ChatReq):
     def gen():
         usage: dict = {}
-        question = req.question
+        question, history = req.question, req.history
         if req.guardrails:
             guard = check_input(question)
             yield f"event: guardrails\ndata: {json.dumps(guard)}\n\n"
@@ -91,8 +91,8 @@ def chat_stream(req: ChatReq):
                 yield f"event: token\ndata: {json.dumps(BLOCKED_REPLY)}\n\n"
                 yield f"event: done\ndata: {json.dumps(usage)}\n\n"
                 return
-            question = guard["redacted"]
-        hits, stream = answer_stream(question, req.model, req.history, req.k, req.category, usage)
+            question, history = guard["redacted"], check_history(req.history[-12:])
+        hits, stream = answer_stream(question, req.model, history, req.k, req.category, usage)
         yield f"event: sources\ndata: {json.dumps(hits)}\n\n"
         answer = []
         try:

@@ -85,3 +85,19 @@ def check_output(text: str) -> dict:
     """Output guardrail: catch PII the model leaked from its context."""
     pii = detect_pii(text)
     return {"pii": pii, "redacted": redact(text, pii)}
+
+
+def check_history(history: list[dict]) -> list[dict]:
+    """Redact PII in prior turns and drop user turns flagged as injection, along with the reply to them."""
+    out, skip_reply = [], False
+    for m in history:
+        content = str(m.get("content", ""))
+        if m.get("role") == "user":
+            skip_reply = detect_injection(redact(content))["flagged"]
+            if skip_reply:
+                continue
+        elif skip_reply:
+            skip_reply = False
+            continue
+        out.append({**m, "content": redact(content)})
+    return out
