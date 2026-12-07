@@ -41,9 +41,11 @@ METRICS = [  # (keywords, alias, expression); first match wins, so specific phra
     (("average order value", "aov", "avg order value"), "avg_order_value", f"ROUND(SUM(i.quantity * i.unit_price) / COUNT(DISTINCT o.id), 2)"),
     (("units", "quantity", "items sold"), "units_sold", "SUM(i.quantity)"),
     (("how many customers", "number of customers", "customers count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
-    (("how many orders", "number of orders", "order count", "orders"), "orders", "COUNT(DISTINCT o.id)"),
+    (("how many orders", "number of orders", "order count"), "orders", "COUNT(DISTINCT o.id)"),
     (("revenue", "sales", "sold", "earn", "income", "money"), "revenue", REVENUE),
+    (("orders",), "orders", "COUNT(DISTINCT o.id)"),
 ]
+UNSUPPORTED = ("refund", "share", "rate", "ratio", "percent", "%", "never", "without")
 DIMENSIONS = [
     (("by month", "per month", "monthly", "each month", "trend", "over time"), "month", "strftime('%Y-%m', o.order_date)"),
     (("by year", "per year", "yearly", "each year"), "year", "strftime('%Y', o.order_date)"),
@@ -67,9 +69,9 @@ def rule_based_sql(question: str) -> str:
     q = question.lower()
     metric = next(((a, e) for kws, a, e in METRICS if any(k in q for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
-    if metric is None:
-        raise ValueError("The rule-based parser only understands revenue, orders, customers, units and average "
-                         "order value. Pick an LLM to ask anything else.")
+    if metric is None or any(w in q for w in UNSUPPORTED):
+        raise ValueError("The rule-based parser only understands totals of revenue, orders, customers, units and "
+                         "average order value (no rates, shares or anti-joins). Pick an LLM to ask anything else.")
     if metric[0] == "customers":
         dims = [d for d in dims if d[0] != "customer"]
     where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]

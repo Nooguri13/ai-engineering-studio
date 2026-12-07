@@ -56,3 +56,9 @@ def test_benchmark_rules_handle_simple_questions_only():
 def test_sandbox_bounds_memory():
     with pytest.raises(ValueError, match="too big"):
         db.run_sql("SELECT group_concat(randomblob(100000)) FROM orders")
+
+
+def test_rules_reject_ratios_and_prefer_revenue_over_bare_orders():
+    with pytest.raises(ValueError):
+        agent.rule_based_sql("What share of orders were refunded each month in 2025?")
+    assert "AS revenue" in agent.rule_based_sql("Total revenue from orders in 2025")
