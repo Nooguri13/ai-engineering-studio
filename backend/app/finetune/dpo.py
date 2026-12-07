@@ -108,13 +108,15 @@ def evaluate(model, tok, pairs: list[dict], max_len: int, ref: tuple | None = No
         margins = [(a - ra) - (b - rb) for a, b, ra, rb in zip(c, r, ref[0], ref[1])]
         res["reward_accuracy"] = round(sum(m > 0 for m in margins) / len(margins), 4)
         res["mean_margin"] = round(sum(margins) / len(margins), 3)
-    samples = []
-    for p in {p["prompt"]: p for p in reversed(pairs)}.values():  # one generation per held-out prompt
+    samples, answers = [], {}
+    for p in pairs:
+        answers.setdefault(p["prompt"], []).append(p["chosen"])
+    for prompt, chosen in answers.items():  # one generation per held-out prompt; any of its chosen answers counts
         if job and job.cancel:
             raise lora.Cancelled
-        text = lora.generate(model, tok, p["prompt"], max_new_tokens)
-        samples.append({"prompt": p["prompt"], "chosen": p["chosen"], "output": text, "words": len(text.split()),
-                        "concise": len(text.split()) <= CONCISE_WORDS, "has_answer": _has_answer(p["chosen"], text)})
+        text = lora.generate(model, tok, prompt, max_new_tokens)
+        samples.append({"prompt": prompt, "chosen": chosen[0], "output": text, "words": len(text.split()),
+                        "concise": len(text.split()) <= CONCISE_WORDS, "has_answer": any(_has_answer(c, text) for c in chosen)})
     res["samples"] = samples
     res["avg_words"] = round(sum(s["words"] for s in samples) / len(samples), 1)
     for k, name in (("concise", "concise_rate"), ("has_answer", "answer_rate")):
