@@ -6,6 +6,7 @@ quote. Like Outlines or llama.cpp grammars, every output parses and matches the 
 so even a 0.5B model can't produce broken JSON (its values can still be wrong).
 """
 import json
+import math
 import re
 import time
 from contextlib import contextmanager
@@ -65,6 +66,39 @@ def _starts(s: dict) -> list[tuple[str, str]]:
         out += {"string": [('"', t)], "object": [("{", t)], "array": [("[", t)], "null": [("null", t)],
                 "boolean": [("true", t), ("false", t)]}.get(t, [(str(d), t) for d in range(10)] + [("-", t)])
     return out
+
+
+def _bound(s: dict, inclusive: str, exclusive: str, tighter) -> tuple[float | None, bool]:
+    """The tighter of an inclusive and an exclusive bound, as (value, is_exclusive)."""
+    inc, exc = s.get(inclusive), s.get(exclusive)
+    if exc is not None and (inc is None or tighter(exc, inc) or exc == inc):
+        return exc, True
+    return inc, False
+
+
+def fit_bounds(v: float, s: dict, integer: bool) -> float:
+    """Move v inside minimum/maximum/exclusiveMinimum/exclusiveMaximum (integers stay integers)."""
+    lo, lo_x = _bound(s, "minimum", "exclusiveMinimum", lambda a, b: a > b)
+    hi, hi_x = _bound(s, "maximum", "exclusiveMaximum", lambda a, b: a < b)
+    if integer:
+        lo_i = None if lo is None else math.floor(lo) + 1 if lo_x else math.ceil(lo)
+        hi_i = None if hi is None else math.ceil(hi) - 1 if hi_x else math.floor(hi)
+        if lo_i is not None and hi_i is not None and lo_i > hi_i:
+            raise Unsupported(f"No integer satisfies the bounds {lo}..{hi}")
+        v = int(v)
+        if lo_i is not None and v < lo_i:
+            v = lo_i
+        if hi_i is not None and v > hi_i:
+            v = hi_i
+        return v
+    if lo is not None and hi is not None and (lo > hi or lo == hi and (lo_x or hi_x)):
+        raise Unsupported(f"No number satisfies the bounds {lo}..{hi}")
+    step = 1.0 if lo is None or hi is None else min(1.0, (hi - lo) / 2)
+    if lo is not None and (v < lo or lo_x and v == lo):
+        v = lo + step if lo_x else lo
+    if hi is not None and (v > hi or hi_x and v == hi):
+        v = hi - step if hi_x else hi
+    return v
 
 
 class Decoder:
@@ -141,11 +175,10 @@ class Decoder:
             v = int(raw) if t == "integer" else float(raw)
         except ValueError:
             v = 0
-        lo, hi = s.get("minimum", s.get("exclusiveMinimum")), s.get("maximum", s.get("exclusiveMaximum"))
-        if lo is not None and v < lo or hi is not None and v > hi:
-            clamped = max(lo, v) if lo is not None and v < lo else min(hi, v)
-            self.notes.append(f"clamped {v} to {clamped}")
-            v = int(clamped) if t == "integer" else clamped
+        fitted = fit_bounds(v, s, t == "integer")
+        if fitted != v:
+            self.notes.append(f"clamped {v} to {fitted}")
+            v = fitted
         if t == "number" and float(v).is_integer():
             v = float(v)
         self.out += json.dumps(v)
@@ -154,6 +187,8 @@ class Decoder:
     def _array(self, s: dict, ind: int) -> list:
         items = s.get("items", {"type": "string"})
         lo, hi = int(s.get("minItems", 0)), min(int(s.get("maxItems", MAX_ARRAY)), MAX_ARRAY)
+        if lo > hi:
+            raise Unsupported(f"Constrained decoding writes at most {MAX_ARRAY} array items; minItems is {lo}")
         self.out += "["
         vals: list = []
         while len(vals) < hi:
