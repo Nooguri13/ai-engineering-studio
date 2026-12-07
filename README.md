@@ -1,2 +1,110 @@
-# ai-engineering-studio
-Full-stack AI engineering platform: RAG, embeddings, vector DB, LLMs (OpenAI + Hugging Face), LangChain, speech, classification, recommendations, anomaly detection, cost tracking
+# AI Engineering Studio
+
+A full-stack AI engineering platform for learning and showing modern AI skills: RAG, embeddings, vector databases, OpenAI and open-source LLMs, Hugging Face, LangChain, prompt engineering, speech-to-text, text-to-speech, audio processing, classification, recommendations, anomaly detection, and cost tracking.
+
+**It needs no API keys.** By default everything runs on free, local Hugging Face models. Add an OpenAI key, an OpenAI-compatible open-source API (Ollama, Groq, Together, vLLM), Supabase, or MongoDB when you want them.
+
+## Modules
+
+| Page | What it does | Concepts |
+| --- | --- | --- |
+| Dashboard | Calls, tokens, spend and latency for every AI call | Observability, cost tracking |
+| RAG Knowledge Base | Upload PDF/TXT/MD, chat with documents, see cited source chunks | Chunking (LangChain), embeddings, vector DB, retrieval, streaming (SSE), prompt templates |
+| Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
+| Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
+| AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
+| Model Arena | Same prompt to several models in parallel; compare answer, latency, tokens, cost | Multi-model, OpenAI vs. open source |
+| Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
+| Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
+| Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
+| Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
+| Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
+
+## Architecture
+
+```
+React + TypeScript + Tailwind (Vite)  ──/api──▶  FastAPI (Python)
+                                                  ├─ LLM gateway: OpenAI │ OpenAI-compatible OSS API │ local Hugging Face (Qwen2.5) │ extractive fallback
+                                                  ├─ Embeddings: sentence-transformers (all-MiniLM-L6-v2) │ OpenAI text-embedding-3-small
+                                                  ├─ Vector DB: ChromaDB (local) │ Supabase Postgres + pgvector
+                                                  ├─ Audio: faster-whisper │ OpenAI Whisper, MMS-TTS │ OpenAI TTS, PyAV
+                                                  ├─ ML: scikit-learn (logistic regression, Isolation Forest), hybrid recommender
+                                                  └─ Storage: SQLite │ MongoDB (usage logs, interactions)
+```
+
+Code layout:
+
+- `backend/app/providers`: LLM and embedding providers, with usage and cost logging
+- `backend/app/rag`: ingestion, chunking, vector stores, prompts, RAG pipeline
+- `backend/app/ml`: classifier, recommender, anomaly detection
+- `backend/app/audio`: audio decoding and analysis, STT, TTS
+- `backend/app/agent`: semantic tool router
+- `backend/app/core`: pricing table, token counting, storage
+- `frontend/src/pages`: one page per module
+
+## Quick start
+
+Requirements: Python 3.12, Node 20+.
+
+```bash
+# Backend (http://localhost:8000, API docs at /docs)
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # optional
+uvicorn app.main:app --reload
+
+# Frontend (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
+```
+
+The first request that needs a model downloads it from Hugging Face (about 1.5 GB in total). Open the RAG page and click **Load sample AI docs** to get started.
+
+With Docker:
+
+```bash
+docker compose up --build     # app at http://localhost:8080
+```
+
+## Configuration
+
+All settings live in `backend/.env` (see `backend/.env.example`).
+
+| Feature | Setting |
+| --- | --- |
+| OpenAI chat, embeddings, Whisper, TTS | `OPENAI_API_KEY`, `EMBEDDING_PROVIDER=openai` |
+| Open-source API (Ollama, Groq, Together, vLLM) | `OSS_API_BASE_URL`, `OSS_API_KEY`, `OSS_CHAT_MODEL` |
+| Local models | `LOCAL_CHAT_MODEL`, `LOCAL_EMBEDDING_MODEL`, `LOCAL_STT_MODEL`, `LOCAL_TTS_MODEL`, `ENABLE_LOCAL_LLM` |
+| Supabase pgvector | Run `supabase/schema.sql`, then set `VECTOR_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` (service-role key; the table has row-level security on) |
+| MongoDB | `MONGODB_URI`, `MONGODB_DB` |
+
+Changing the embedding model changes the vector dimension. Re-ingest documents after switching, and update `vector(384)` in `supabase/schema.sql` (OpenAI `text-embedding-3-small` is 1536).
+
+## Cost notes
+
+- Local models cost $0 but are slower on CPU (a RAG answer from Qwen2.5-0.5B takes about 30 s).
+- `gpt-4o-mini` is about 16x cheaper than `gpt-4o` per token. Use the Cost Calculator to compare models at your traffic.
+- Retrieval keeps prompts short: only the top-k chunks are sent, not whole documents.
+- Every call is logged with tokens, cost and latency, and shows up on the Dashboard.
+
+## Tests
+
+```bash
+cd backend && pip install -r requirements-dev.txt && pytest -q
+cd frontend && npm run lint && npm run build
+```
+
+Backend tests cover RAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+
+## Learning path
+
+1. **Embeddings and vector search**: Embedding Explorer, then the RAG search endpoint.
+2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`.
+3. **Prompt engineering**: compare strategies in Prompt Lab.
+4. **Model selection and cost**: Model Arena and Cost Calculator.
+5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
+6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
+7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
+8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.

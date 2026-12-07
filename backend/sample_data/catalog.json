@@ -1,0 +1,339 @@
+[
+ {
+  "id": "item-1",
+  "title": "Intro to Large Language Models",
+  "description": "How transformers, attention and next-token prediction power GPT-style models.",
+  "tags": [
+   "llm",
+   "transformers",
+   "basics"
+  ],
+  "level": "beginner",
+  "type": "article",
+  "rating": 4.2
+ },
+ {
+  "id": "item-2",
+  "title": "Prompt Engineering Patterns",
+  "description": "Zero-shot, few-shot, chain-of-thought, role prompting and structured JSON outputs.",
+  "tags": [
+   "prompting",
+   "llm"
+  ],
+  "level": "beginner",
+  "type": "course",
+  "rating": 4.0
+ },
+ {
+  "id": "item-3",
+  "title": "Embeddings Explained",
+  "description": "Turning text into vectors, cosine similarity and semantic search.",
+  "tags": [
+   "embeddings",
+   "vectors",
+   "search"
+  ],
+  "level": "beginner",
+  "type": "article",
+  "rating": 4.6
+ },
+ {
+  "id": "item-4",
+  "title": "Building RAG Systems",
+  "description": "Chunking, retrieval, re-ranking and grounding LLM answers in your documents.",
+  "tags": [
+   "rag",
+   "embeddings",
+   "vector-db"
+  ],
+  "level": "intermediate",
+  "type": "course",
+  "rating": 3.9
+ },
+ {
+  "id": "item-5",
+  "title": "Vector Databases Compared",
+  "description": "Chroma, Pinecone, Weaviate, pgvector on Supabase and FAISS trade-offs.",
+  "tags": [
+   "vector-db",
+   "supabase",
+   "chroma"
+  ],
+  "level": "intermediate",
+  "type": "article",
+  "rating": 4.4
+ },
+ {
+  "id": "item-6",
+  "title": "LangChain from Scratch",
+  "description": "Chains, prompt templates, retrievers, memory and agents with LangChain.",
+  "tags": [
+   "langchain",
+   "agents",
+   "rag"
+  ],
+  "level": "intermediate",
+  "type": "course",
+  "rating": 4.2
+ },
+ {
+  "id": "item-7",
+  "title": "Hugging Face Transformers Crash Course",
+  "description": "Using pre-trained models, pipelines, tokenizers and the model hub.",
+  "tags": [
+   "huggingface",
+   "transformers",
+   "open-source"
+  ],
+  "level": "beginner",
+  "type": "course",
+  "rating": 3.9
+ },
+ {
+  "id": "item-8",
+  "title": "Fine-tuning LLMs with LoRA",
+  "description": "Parameter-efficient fine-tuning of open-source models on custom data.",
+  "tags": [
+   "fine-tuning",
+   "lora",
+   "training"
+  ],
+  "level": "advanced",
+  "type": "course",
+  "rating": 4.4
+ },
+ {
+  "id": "item-9",
+  "title": "OpenAI API Deep Dive",
+  "description": "Chat completions, function calling, embeddings, Whisper and TTS endpoints.",
+  "tags": [
+   "openai",
+   "api",
+   "llm"
+  ],
+  "level": "beginner",
+  "type": "tutorial",
+  "rating": 3.8
+ },
+ {
+  "id": "item-10",
+  "title": "Speech Recognition with Whisper",
+  "description": "Speech-to-text, audio preprocessing, VAD and multilingual transcription.",
+  "tags": [
+   "speech",
+   "whisper",
+   "audio"
+  ],
+  "level": "intermediate",
+  "type": "tutorial",
+  "rating": 4.3
+ },
+ {
+  "id": "item-11",
+  "title": "Text-to-Speech Systems",
+  "description": "Neural TTS, VITS, voice cloning and streaming audio synthesis.",
+  "tags": [
+   "tts",
+   "audio",
+   "speech"
+  ],
+  "level": "intermediate",
+  "type": "article",
+  "rating": 3.9
+ },
+ {
+  "id": "item-12",
+  "title": "Building Voice Agents",
+  "description": "Real-time STT -> LLM -> TTS pipelines like Vapi, latency budgets and barge-in.",
+  "tags": [
+   "voice",
+   "agents",
+   "audio"
+  ],
+  "level": "advanced",
+  "type": "course",
+  "rating": 3.9
+ },
+ {
+  "id": "item-13",
+  "title": "AI Agents and Tool Use",
+  "description": "ReAct, function calling, planning and multi-agent systems.",
+  "tags": [
+   "agents",
+   "tools",
+   "llm"
+  ],
+  "level": "advanced",
+  "type": "course",
+  "rating": 4.3
+ },
+ {
+  "id": "item-14",
+  "title": "Anomaly Detection in Practice",
+  "description": "Isolation Forest, autoencoders and z-scores for fraud and monitoring.",
+  "tags": [
+   "anomaly-detection",
+   "ml",
+   "fraud"
+  ],
+  "level": "intermediate",
+  "type": "tutorial",
+  "rating": 4.8
+ },
+ {
+  "id": "item-15",
+  "title": "Recommendation Systems 101",
+  "description": "Collaborative filtering, content-based and hybrid recommenders.",
+  "tags": [
+   "recommendation",
+   "ml",
+   "embeddings"
+  ],
+  "level": "intermediate",
+  "type": "course",
+  "rating": 3.9
+ },
+ {
+  "id": "item-16",
+  "title": "Text Classification with Embeddings",
+  "description": "Training lightweight classifiers on frozen sentence embeddings.",
+  "tags": [
+   "classification",
+   "embeddings",
+   "ml"
+  ],
+  "level": "intermediate",
+  "type": "tutorial",
+  "rating": 4.1
+ },
+ {
+  "id": "item-17",
+  "title": "LLM Cost Optimization",
+  "description": "Token budgeting, caching, model routing and choosing small vs large models.",
+  "tags": [
+   "cost",
+   "llm",
+   "production"
+  ],
+  "level": "intermediate",
+  "type": "article",
+  "rating": 4.6
+ },
+ {
+  "id": "item-18",
+  "title": "Evaluating LLM Applications",
+  "description": "RAG evaluation, hallucination metrics, LLM-as-judge and golden datasets.",
+  "tags": [
+   "evaluation",
+   "rag",
+   "production"
+  ],
+  "level": "advanced",
+  "type": "article",
+  "rating": 4.9
+ },
+ {
+  "id": "item-19",
+  "title": "MLOps for GenAI",
+  "description": "Deploying, monitoring and versioning LLM apps with Docker and CI/CD.",
+  "tags": [
+   "mlops",
+   "production",
+   "docker"
+  ],
+  "level": "advanced",
+  "type": "course",
+  "rating": 4.5
+ },
+ {
+  "id": "item-20",
+  "title": "FastAPI for AI Backends",
+  "description": "Building async APIs, streaming responses (SSE) and background jobs.",
+  "tags": [
+   "fastapi",
+   "backend",
+   "python"
+  ],
+  "level": "beginner",
+  "type": "tutorial",
+  "rating": 4.3
+ },
+ {
+  "id": "item-21",
+  "title": "React Frontends for AI Apps",
+  "description": "Streaming chat UIs, audio recording and data visualization in React.",
+  "tags": [
+   "react",
+   "frontend",
+   "ui"
+  ],
+  "level": "beginner",
+  "type": "tutorial",
+  "rating": 5.0
+ },
+ {
+  "id": "item-22",
+  "title": "MongoDB for AI Apps",
+  "description": "Storing chat history, logs and Atlas Vector Search.",
+  "tags": [
+   "mongodb",
+   "database",
+   "vector-db"
+  ],
+  "level": "intermediate",
+  "type": "article",
+  "rating": 3.9
+ },
+ {
+  "id": "item-23",
+  "title": "Multimodal Models",
+  "description": "Vision-language models, image captioning and audio-text models.",
+  "tags": [
+   "multimodal",
+   "vision",
+   "llm"
+  ],
+  "level": "advanced",
+  "type": "article",
+  "rating": 4.8
+ },
+ {
+  "id": "item-24",
+  "title": "The Road to AGI",
+  "description": "Scaling laws, reasoning models, alignment and what AGI might mean.",
+  "tags": [
+   "agi",
+   "research",
+   "safety"
+  ],
+  "level": "beginner",
+  "type": "article",
+  "rating": 4.1
+ },
+ {
+  "id": "item-25",
+  "title": "Generative AI Fundamentals",
+  "description": "Diffusion, GANs, VAEs and autoregressive generation.",
+  "tags": [
+   "generative",
+   "diffusion",
+   "basics"
+  ],
+  "level": "beginner",
+  "type": "course",
+  "rating": 4.0
+ },
+ {
+  "id": "item-26",
+  "title": "Data Pipelines for ML",
+  "description": "Cleaning, labeling and feature engineering for machine learning.",
+  "tags": [
+   "data",
+   "ml",
+   "pipelines"
+  ],
+  "level": "beginner",
+  "type": "tutorial",
+  "rating": 3.9
+ }
+]

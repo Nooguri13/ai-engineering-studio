@@ -1,0 +1,16 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import get_settings
+from app.routers import audio, llm, ml, rag, system
+
+app = FastAPI(
+    title="AI Engineering Studio",
+    description="Full-stack AI platform: RAG, embeddings, vector DBs, multi-model LLMs, speech, ML and cost tracking.",
+    version="1.0.0",
+)
+app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
+                   allow_methods=["*"], allow_headers=["*"], expose_headers=["X-TTS-Model", "X-TTS-Latency-Ms"])
+
+for r in (system, rag, llm, ml, audio):
+    app.include_router(r.router)
