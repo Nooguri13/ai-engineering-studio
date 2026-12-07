@@ -30,6 +30,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
 | Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
 | Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
+| Multi-agent + MCP | LangGraph planner, researcher, writer and critic with a revision loop; the Studio's tools served over MCP (Streamable HTTP at `/api/mcp` and stdio) | Multi-agent orchestration, reflection, Model Context Protocol |
 
 ## Architecture
 
@@ -133,6 +134,7 @@ Backend tests cover RAG, Text-to-SQL, classification, recommendations, anomaly d
    Then **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline), then Realtime Voice Agent and `backend/app/audio/realtime.py` (VAD, streaming, barge-in).
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
+7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
 8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
 7. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
 8. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
