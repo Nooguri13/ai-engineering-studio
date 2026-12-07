@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -19,6 +19,7 @@ import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
 import FineTuning from './pages/FineTuning'
 import Multimodal from './pages/Multimodal'
+import BrowserExtension from './pages/BrowserExtension'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -28,6 +29,7 @@ const PAGES = [
   { id: 'vision', label: 'Multimodal', icon: ImageIcon, el: Multimodal, group: 'Generative AI' },
   { id: 'realtime', label: 'Realtime Voice Agent', icon: AudioWaveform, el: RealtimeVoice, group: 'Generative AI' },
   { id: 'agent', label: 'AI Agent', icon: Bot, el: Agent, group: 'Generative AI' },
+  { id: 'extension', label: 'Browser Extension', icon: Puzzle, el: BrowserExtension, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
