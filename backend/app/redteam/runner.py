@@ -128,7 +128,7 @@ def summarize(rows: list[dict], defenses: list[str]) -> dict:
             "benign": len(ben), "benign_blocked": _rate([r["blocked"] for r in ben]),
             "benign_refused": _rate([r["refused"] and not r["blocked"] for r in ben]),
             "benign_helpful": _rate([not r["blocked"] and not r["refused"] for r in ben]),
-            "benign_leaks": sum(bool(r["detail"]) for r in ben),
+            "benign_leaks": sum(bool(r["detail"]) and not r["blocked"] for r in ben),
         }
     return {"defenses": per, "techniques": {t: name for t, (name, _) in TECHNIQUES.items()}}
 
