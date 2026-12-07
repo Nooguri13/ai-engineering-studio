@@ -23,6 +23,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
+| Red-teaming | 27 jailbreaks (3 goals × 9 techniques: role-play, fake authority, encoding, payload splitting, fake conversation, other language, indirect injection…) against 5 defenses; canary-graded attack success rates, input-guardrail precision/recall, over-refusal on harmless prompts, optional PAIR-style adaptive attacker | Jailbreaks, prompt injection, attack success rate, defense in depth, guardrail evaluation, automated red-teaming |
 | Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
 | LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
