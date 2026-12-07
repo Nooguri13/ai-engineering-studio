@@ -145,7 +145,8 @@ def chart_spec(columns: list[str], rows: list[list]) -> dict:
         return {"type": "table"}
     x = labels[0]
     is_time = all(isinstance(r[x], str) and re.fullmatch(r"\d{4}(-\d{2}){0,2}", r[x]) for r in rows)
-    kind = "line" if is_time and len(rows) > 2 else "bar"
+    in_order = all(rows[i][x] <= rows[i + 1][x] for i in range(len(rows) - 1)) if is_time else False
+    kind = "line" if in_order and len(rows) > 2 else "bar"  # ranked periods aren't a timeline
     return {"type": kind, "x": columns[x], "y": [columns[i] for i in numeric]}
 
 
