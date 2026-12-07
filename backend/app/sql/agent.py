@@ -82,7 +82,7 @@ def rule_based_sql(question: str) -> str:
                          "average order value (no rates, shares or anti-joins). Pick an LLM to ask anything else.")
     if metric[0] == "customers":
         dims = [d for d in dims if d[0] != "customer"]
-        if all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
+        if not status and all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
                 and not any(cat.lower() in q for cat in db.PRODUCTS):
             return _customers_only(q, dims)
     where = [f"o.status = '{status}'"] if status else [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
