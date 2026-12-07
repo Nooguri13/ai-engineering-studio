@@ -1,9 +1,12 @@
 """Prompt registry: immutable numbered versions, movable labels (production/staging), diffs and safe rendering."""
 import difflib
 import string
+import threading
 import time
 
 from app.llmops import db
+
+_lock = threading.RLock()  # version numbering and seeding are read-then-write
 
 SEED = {
     "support-answer": [
@@ -38,21 +41,23 @@ def render(template: str, values: dict[str, str]) -> str:
 
 def create_version(name: str, template: str, model: str | None = None, temperature: float = 0.2, note: str = "") -> dict:
     variables(template)
-    rows = db.query("SELECT MAX(version) AS v FROM prompt_versions WHERE name = ?", (name,))
-    version = (rows[0]["v"] or 0) + 1
-    db.execute("INSERT INTO prompt_versions VALUES (?, ?, ?, ?, ?, ?, ?)",
-               (name, version, template, model, temperature, note, time.time()))
-    if version == 1:
-        set_label(name, "production", 1)
+    with _lock:
+        rows = db.query("SELECT MAX(version) AS v FROM prompt_versions WHERE name = ?", (name,))
+        version = (rows[0]["v"] or 0) + 1
+        db.execute("INSERT INTO prompt_versions VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (name, version, template, model, temperature, note, time.time()))
+        if version == 1:
+            set_label(name, "production", 1)
     return get_version(name, version)
 
 
 def ensure_seed() -> None:
-    for name, versions in SEED.items():
-        if not db.query("SELECT 1 FROM prompt_versions WHERE name = ?", (name,)):
-            for template, note in versions:
-                create_version(name, template, note=note)
-            set_label(name, "staging", len(versions))
+    with _lock:
+        for name, versions in SEED.items():
+            if not db.query("SELECT 1 FROM prompt_versions WHERE name = ?", (name,)):
+                for template, note in versions:
+                    create_version(name, template, note=note)
+                set_label(name, "staging", len(versions))
 
 
 def _version(r) -> dict:
