@@ -88,4 +88,15 @@ def test_rule_based_phrasing_edge_cases():
     assert "COUNT(DISTINCT o.id) AS orders" in rule_based_sql("Total orders for phones sold in 2025")
     assert rule_based_sql("Bottom 2 countries by number of customers").endswith("ORDER BY 2 ASC LIMIT 2")
     assert "revenue" in rule_based_sql("Total revenue generated in 2025")
-    assert "o.status AS status" in rule_based_sql("Number of orders by status including refunded")
+    by_status = rule_based_sql("Number of orders by status including refunded")
+    assert "o.status AS status" in by_status and "WHERE" not in by_status
+
+
+def test_rule_based_status_metric_boundaries_and_default_top():
+    from app.sql.agent import rule_based_sql, same_result
+    assert "AS revenue" in rule_based_sql("Total revenue by customer country")
+    sql = rule_based_sql("How many orders have refunded status?")
+    assert "o.status = 'refunded'" in sql and "GROUP BY" not in sql
+    assert rule_based_sql("Top customers by revenue").endswith("LIMIT 10")
+    assert same_result({"rows": [["a", 12.3]]}, {"rows": [["a", 12.34]]})
+    assert not same_result({"rows": [["a", 10.01]]}, {"rows": [["a", 10.04]]})

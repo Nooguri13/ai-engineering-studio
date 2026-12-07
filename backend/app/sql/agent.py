@@ -70,7 +70,9 @@ def rule_based_sql(question: str) -> str:
     metric = next(((a, e) for kws, a, e in METRICS if any(re.search(rf"\b{re.escape(k)}\b", q) for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
     status = next((st for st in ("completed", "refunded", "cancelled") if re.search(rf"\b{st}\b", q)), None)
-    if status and not re.search(r"\b(by|per|each)\s+status", q):
+    if status and re.search(r"\b(by|per|each)\s+status", q):
+        status = None
+    elif status:
         dims = [d for d in dims if d[0] != "status"]
     blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
     if status or any(d[0] == "status" for d in dims):
