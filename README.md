@@ -17,6 +17,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
+| LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
@@ -108,4 +109,5 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
+8. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
+9. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.

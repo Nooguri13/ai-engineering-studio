@@ -1,0 +1,10 @@
+[
+  {"question": "How much does gpt-4o-mini cost?", "context": "Pricing: gpt-4o-mini costs $0.15 per million input tokens and $0.60 per million output tokens. Embeddings with text-embedding-3-small cost $0.02 per million tokens.", "expected": ["0.15", "0.60"]},
+  {"question": "Which vector database does the studio use by default?", "context": "The studio stores embeddings in Chroma by default. Setting VECTOR_STORE=supabase switches to Postgres with the pgvector extension.", "expected": ["chroma"]},
+  {"question": "What does RRF stand for?", "context": "Hybrid search merges BM25 and vector rankings with Reciprocal Rank Fusion (RRF), which sums 1/(k + rank) across retrievers.", "expected": ["reciprocal rank fusion"]},
+  {"question": "Which model transcribes speech?", "context": "Speech-to-text runs faster-whisper tiny.en locally on CPU. Text-to-speech uses facebook/mms-tts-eng.", "expected": ["whisper"]},
+  {"question": "What does LoRA train?", "context": "LoRA freezes the base model and trains small low-rank adapter matrices injected into the attention layers, so only about 1% of parameters are updated.", "expected": ["adapter", "low-rank"]},
+  {"question": "What is the semantic cache threshold?", "context": "The semantic cache returns a stored answer when the cosine similarity between the new prompt and a cached prompt is at least 0.92.", "expected": ["0.92"]},
+  {"question": "Which algorithm detects tabular anomalies?", "context": "Anomaly detection uses an Isolation Forest, which isolates outliers with fewer random splits than normal points.", "expected": ["isolation forest"]},
+  {"question": "Who is the CEO of the studio?", "context": "The AI Engineering Studio is an open-source portfolio project. It ships with sample documents about RAG, embeddings and classical ML.", "expected": ["don't know", "do not know", "not"]}
+]
