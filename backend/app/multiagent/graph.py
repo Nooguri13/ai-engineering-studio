@@ -174,9 +174,9 @@ def grounding(draft: str, obs: list[dict]) -> float:
         return [w[:6] for w in words if w not in _STOP and (len(w) > 2 or w.isdigit())]
     draft = re.sub(r"\[\d+\]", " ", draft)  # citation markers aren't claims
     def pct(text: str) -> str:  # "87%" / "87 %" -> "87pct", in both draft and evidence
-        return re.sub(r"(\d+)\s*%", r"\1pct", text)
+        return re.sub(r"(\d+)\s*(?:%|percent\b)", r"\1pct", text, flags=re.I)
     words = stems(pct(draft))
-    raw = json.dumps([o["result"] for o in obs], default=str)
+    raw = json.dumps([o["result"] for o in obs], default=str, ensure_ascii=False)
     ev = set(stems(pct(raw)))
     # a non-negative fraction like 0.87 supports "87%", but not a bare "87"
     ev |= {f"{round(float(f) * 100)}pct" for f in re.findall(r"(?<![\w.-])(0\.\d+|1\.0+)(?!\d)", raw)}
