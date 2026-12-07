@@ -89,7 +89,7 @@ def _fourier(t: np.ndarray) -> np.ndarray:
 def _fourier_regression(y: np.ndarray, h: int):
     t = np.arange(len(y) + h, dtype=float)
     X = _fourier(t)
-    model = Ridge(alpha=1.0).fit(X[:len(y)], y)
+    model = Ridge(alpha=1e-3).fit(X[:len(y)], y)
     pred = model.predict(X[len(y):]) if h else np.empty(0)
     return model.predict(X[:len(y)]), pred, {"features": X.shape[1]}
 
@@ -179,11 +179,12 @@ def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3
     y = np.asarray(values, dtype=float)
     expected = fit_predict(y, "fourier_regression", 0)[0]
     resid = y - expected
+    floor = 0.01 * float(np.median(np.abs(y))) or 1e-9  # near-perfect fits shouldn't turn tiny bias into alerts
     z = np.zeros(len(y))
     for i in range(len(y)):
         hist = resid[max(0, i - window):i] if i >= 14 else resid[:window]
         med = np.median(hist)
-        mad = 1.4826 * np.median(np.abs(hist - med)) or 1.0
+        mad = max(1.4826 * np.median(np.abs(hist - med)), floor)
         z[i] = (resid[i] - med) / mad
     flags = np.abs(z) > threshold
     alerts = []

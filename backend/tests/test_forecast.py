@@ -56,3 +56,13 @@ def test_csv_upload_and_custom_series():
     assert client.post("/api/forecast/upload", files={"file": ("x.csv", "a,b\nx,y\n", "text/csv")}).status_code == 400
     bad = {"series": {"dates": up["dates"][:30], "values": up["values"]}}
     assert client.post("/api/forecast/run", json=bad).status_code == 422
+
+
+def test_no_false_alerts_on_repeating_weeks_and_fractional_shift():
+    import numpy as np
+    from datetime import date, timedelta
+    v = [100, 120, 130, 125, 118, 60, 55] * 20
+    d = [(date(2025, 1, 1) + timedelta(days=i)).isoformat() for i in range(len(v))]
+    assert ts.detect_anomalies(d, v)["alerts"] == []
+    r = np.r_[np.full(100, 0.02), np.full(100, 0.04)]
+    assert ts.cusum(r[7:] - r[:-7])
