@@ -68,13 +68,37 @@ def _balanced(text: str, start: int) -> str | None:
     return None
 
 
+_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def _outside_strings(text: str, fn) -> str:
+    """Apply fn only to the parts of text that are not inside double-quoted JSON strings."""
+    out, last = [], 0
+    for m in _STRING.finditer(text):
+        out += [fn(text[last:m.start()]), m.group()]
+        last = m.end()
+    return "".join([*out, fn(text[last:])])
+
+
+def _python_literals(t: str) -> str:
+    return re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", re.sub(r"\bNone\b", "null", t)))
+
+
 def extract_json(text: str) -> tuple[object, list[str]]:
     """Find the JSON value in a model reply. Returns (value, repairs applied); raises ParseError."""
-    repairs = []
     body = text.strip()
+    try:
+        return json.loads(body), []  # already valid JSON, scalars included
+    except json.JSONDecodeError:
+        pass
+    repairs = []
     if m := re.search(r"```(?:json)?\s*(.*?)```", body, re.DOTALL):
         body = m.group(1).strip()
         repairs.append("removed Markdown code fence")
+        try:
+            return json.loads(body), repairs
+        except json.JSONDecodeError:
+            pass
     starts = [i for i in (body.find("{"), body.find("[")) if i >= 0]
     if not starts:
         raise ParseError("No JSON object found in the reply")
@@ -88,16 +112,15 @@ def extract_json(text: str) -> tuple[object, list[str]]:
         return json.loads(chunk), repairs
     except json.JSONDecodeError as first:
         fixed = chunk
-        if re.search(r",\s*[}\]]", fixed):
-            fixed = re.sub(r",\s*([}\]])", r"\1", fixed)
-            repairs.append("removed trailing comma")
         if '"' not in fixed and "'" in fixed:
             fixed = fixed.replace("'", '"')
             repairs.append("replaced single quotes")
-        py = re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", re.sub(r"\bNone\b", "null", fixed)))
-        if py != fixed:
-            fixed = py
-            repairs.append("converted Python literals")
+        for name, fn in (("removed trailing comma", lambda t: re.sub(r",(\s*[}\]])", r"\1", t)),
+                         ("converted Python literals", _python_literals)):
+            new = _outside_strings(fixed, fn)
+            if new != fixed:
+                fixed = new
+                repairs.append(name)
         try:
             return json.loads(fixed), repairs
         except json.JSONDecodeError:
