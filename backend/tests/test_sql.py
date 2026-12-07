@@ -132,3 +132,12 @@ def test_excluded_statuses_are_not_selected():
     for q in ("How many completed orders, excluding refunded ones?",
               "Count completed orders except cancelled or refunded"):
         assert "o.status = 'completed'" in rule_based_sql(q)
+
+
+def test_exclusion_only_questions():
+    import pytest
+    from app.sql.agent import rule_based_sql
+    sql = rule_based_sql("Count orders excluding cancelled orders")
+    assert "o.status NOT IN ('cancelled')" in sql and "= 'completed'" not in sql
+    with pytest.raises(ValueError):
+        rule_based_sql("How many customers have not completed signup?")

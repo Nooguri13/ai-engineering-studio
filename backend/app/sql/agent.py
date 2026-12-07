@@ -70,27 +70,35 @@ def rule_based_sql(question: str) -> str:
     metric = next(((a, e) for kws, a, e in METRICS if any(re.search(rf"\b{re.escape(k)}\b", q) for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
     order_ctx = re.search(r"\b(orders?|payments?|purchases?|transactions?|status|revenue|sales)\b", q)
-    named = re.sub(r"\b(?:excluding|except|without|not|non-?|other than|ignoring)\s+(?:any\s+|the\s+)?"
-                   r"(?:refunded|cancelled|completed)\b(?:\s+(?:or|and|nor)\s+(?:refunded|cancelled|completed)\b)*", " ", q)
+    neg = r"\b(?:excluding|except|without|not|non-?|other than|ignoring)\s+(?:any\s+|the\s+)?" \
+          r"(?:refunded|cancelled|completed)\b(?:\s*(?:,|or|and|nor)\s*(?:refunded|cancelled|completed)\b)*"
+    excluded = sorted({st for m in re.finditer(neg, q) for st in re.findall(r"refunded|cancelled|completed", m.group(0))})
+    named = re.sub(neg, " ", q)
     status = next((st for st in ("refunded", "cancelled", "completed") if re.search(rf"\b{st}\b", named)), None)
-    if status and not order_ctx and status != "refunded":
-        raise ValueError(f"'{status}' isn't clearly about an order's status. Rephrase with 'orders' or pick an LLM.")
+    if (status or excluded) and not order_ctx and status != "refunded":
+        raise ValueError(f"'{status or excluded[0]}' isn't clearly about an order's status. Rephrase with 'orders' or "
+                         "pick an LLM.")
     if status and re.search(r"\b(by|per|each)\s+status", q):
         status = None
     elif status:
         dims = [d for d in dims if d[0] != "status"]
     blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
-    if status or any(d[0] == "status" for d in dims):
+    if status or excluded or any(d[0] == "status" for d in dims):
         blocked = [w for w in blocked if not w.startswith("refund")]
     if metric is None or blocked:
         raise ValueError("The rule-based parser only understands totals of revenue, orders, customers, units and "
                          "average order value (no rates, shares or anti-joins). Pick an LLM to ask anything else.")
     if metric[0] == "customers":
         dims = [d for d in dims if d[0] != "customer"]
-        if not status and all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
+        if not status and not excluded and all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
                 and not any(cat.lower() in q for cat in db.PRODUCTS):
             return _customers_only(q, dims)
-    where = [f"o.status = '{status}'"] if status else [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
+    if status:
+        where = [f"o.status = '{status}'"]
+    elif excluded:
+        where = ["o.status NOT IN (" + ", ".join(f"'{st}'" for st in excluded) + ")"]
+    else:
+        where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
     if m := re.search(r"\b(20\d\d)\b", q):
         where.append(f"strftime('%Y', o.order_date) = '{m.group(1)}'")
     for cat in db.PRODUCTS:
