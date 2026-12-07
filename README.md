@@ -121,11 +121,8 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 3. **Prompt engineering**: compare strategies in Prompt Lab.
 4. **Model selection and cost**: Model Arena and Cost Calculator.
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
-6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
    Then **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline), then Realtime Voice Agent and `backend/app/audio/realtime.py` (VAD, streaming, barge-in).
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
 7. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
 8. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
 9. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
