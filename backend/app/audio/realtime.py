@@ -36,7 +36,7 @@ _MARKDOWN = re.compile(r"[*#`_>|]+|\[\d+\]")
 class VAD:
     """Energy VAD with an adaptive noise floor: speech = frame loudness well above the background level.
 
-    The floor is a low percentile of recent frame levels, so it also learns steady noise that is loud from the start.
+    The floor is a low percentile of recent between-turn frame levels, so it also learns steady noise that is loud from the start.
     """
 
     def __init__(self, end_ms: int = 700, start_frames: int = 4, margin_db: float = 15.0,
@@ -50,7 +50,8 @@ class VAD:
 
     def update(self, frame: np.ndarray) -> str | None:
         db = float(20 * np.log10(np.sqrt(np.mean(frame ** 2)) + 1e-9))
-        self.levels.append(db)
+        if not self.in_speech:  # learn the floor only between turns, so long speech cannot raise it mid-turn
+            self.levels.append(db)
         if len(self.levels) >= self.calibrate_frames:
             self.floor = min(max(float(np.percentile(self.levels, 10)), -90.0), MAX_FLOOR_DB)
         voiced = db > max(self.floor + self.margin_db, -50.0)

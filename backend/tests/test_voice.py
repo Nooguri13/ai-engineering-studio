@@ -61,6 +61,14 @@ def test_vad_keeps_speech_at_the_very_start():
     assert evs.count("start") == 1 and evs.count("end") == 1 and evs.index("start") < 10
 
 
+def test_vad_does_not_end_long_speech():
+    vad = VAD(end_ms=300)
+    quiet = [np.zeros(FRAME, dtype=np.float32) for _ in range(30)]
+    tone = [0.3 * np.sin(np.arange(FRAME) * 0.2).astype(np.float32) for _ in range(250)]  # 7.5 s
+    evs = [vad.update(f) for f in quiet + tone + quiet]
+    assert evs.count("start") == 1 and evs.count("end") == 1 and evs.index("end") > 280
+
+
 def test_sentence_splitting_and_cleanup():
     done, rest = split_sentences("Hi. RAG retrieves context first. Then the model")
     assert done == ["Hi. RAG retrieves context first."] and rest == "Then the model"
