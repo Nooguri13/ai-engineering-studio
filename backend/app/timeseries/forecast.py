@@ -153,7 +153,8 @@ def backtest(values: list[float], horizon: int, folds: int = 4) -> dict:
 def cusum(resid: np.ndarray, k: float = 0.5, h: float = 10.0, clip: float = 3.0) -> list[dict]:
     """Two-sided CUSUM on robust-standardized residuals: accumulates small persistent deviations to catch level
     shifts. Clipping each step to +-clip means one-day spikes can't trigger it; only several shifted days can."""
-    z = (resid - np.median(resid)) / (1.4826 * np.median(np.abs(resid - np.median(resid))) or 1.0)
+    scale = 1.4826 * np.median(np.abs(resid - np.median(resid))) or float(np.std(resid)) or 1.0
+    z = (resid - np.median(resid)) / scale
     z = np.clip(z, -clip, clip)
     pos = neg = 0.0
     start_pos = start_neg = 0
