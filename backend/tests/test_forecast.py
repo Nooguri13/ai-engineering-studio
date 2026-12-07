@@ -110,3 +110,15 @@ def test_spikes_around_gap_do_not_combine_into_shift():
         vals[i], gap[i] = vals[69], True
     vals[80] += 6
     assert ts.detect_anomalies(d, vals, imputed=gap)["level_shifts"] == []
+
+
+def test_weekend_gaps_do_not_erase_weekday_shift_evidence():
+    import numpy as np
+    rng = np.random.default_rng(3)
+    n = 280
+    resid = rng.normal(0, 1, n)
+    resid[140:] += 2.0
+    valid = np.array([i % 7 < 5 for i in range(n)])
+    resid[~valid] = 0.0
+    shifts = ts.cusum(resid, valid=valid)
+    assert any(s["direction"] == "up" and s["detected_at"] >= 140 for s in shifts)

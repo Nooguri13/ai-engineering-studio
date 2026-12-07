@@ -157,8 +157,17 @@ def cusum(resid: np.ndarray, k: float = 0.5, h: float = 10.0, clip: float = 3.0,
           valid: np.ndarray | None = None) -> list[dict]:
     """Two-sided CUSUM on robust-standardized residuals: accumulates small persistent deviations to catch level
     shifts. Clipping each step to +-clip means one-day spikes can't trigger it; only several shifted days can.
-    Invalid steps (filled-in days) are excluded from the scale and contribute zero, so evidence still decays."""
+    Invalid steps (filled-in days) are excluded from the scale. Short gaps (<= 2 days, e.g. weekends of a
+    weekday-only metric) hold the evidence; longer gaps contribute zero, so evidence decays across outages."""
     valid = np.ones(len(resid), dtype=bool) if valid is None else valid
+    hold = np.zeros(len(resid), dtype=bool)
+    i = 0
+    while i < len(resid):
+        j = i
+        while j < len(resid) and not valid[j]:
+            j += 1
+        hold[i:j] = 0 < j - i <= 2
+        i = max(j, i + 1)
     obs = resid[valid] if valid.any() else resid
     center = np.median(obs)
     scale = 1.4826 * np.median(np.abs(obs - center)) or float(np.std(obs)) or 1.0
@@ -167,6 +176,8 @@ def cusum(resid: np.ndarray, k: float = 0.5, h: float = 10.0, clip: float = 3.0,
     start_pos = start_neg = 0
     shifts = []
     for i, v in enumerate(z):
+        if hold[i]:
+            continue
         if pos == 0:
             start_pos = i
         if neg == 0:
