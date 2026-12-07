@@ -9,7 +9,7 @@ type Row = { text: string; label: string; topic: string; persona: string }
 type TeacherEval = { accuracy: number; ms_per_ticket: number }
 type GenJob = {
   id: string; name: string; teacher: string; status: string; phase: string; done: number; total: number; rows: Row[]
-  dropped: Record<string, number>; dropped_samples: (Row & { reason: string })[]; teacher_eval: TeacherEval | null
+  dropped: Record<string, number>; dropped_samples: (Row & { reason: string })[]; teacher_eval: TeacherEval | null; teacher_eval_error: string | null
   cost_usd: number; error: string | null; elapsed_s: number; started: number
 }
 type Dataset = { name: string; teacher: string; rows: number; dropped: Record<string, number>; teacher_eval: TeacherEval | null; cost_usd: number }
@@ -142,6 +142,7 @@ export default function Distillation() {
               <div className="flex justify-between text-xs text-slate-400"><span>{gen.phase}</span><span>{gen.done}/{gen.total} · {gen.elapsed_s}s · {fmtUSD(gen.cost_usd)}</span></div>
               <div className="h-1.5 rounded bg-slate-800"><div className="h-1.5 rounded bg-indigo-500 transition-all" style={{ width: `${gen.total ? (gen.done / gen.total) * 100 : 0}%` }} /></div>
               {gen.error && <p className="text-red-300">{gen.error}</p>}
+              {gen.teacher_eval_error && <p className="text-amber-300">{gen.teacher_eval_error}</p>}
               <div className="flex flex-wrap gap-1.5 text-xs">
                 <span className="chip bg-emerald-500/10 text-emerald-300">kept {gen.rows.length}</span>
                 {Object.entries(gen.dropped).map(([k, v]) => <span key={k} className="chip bg-red-500/10 text-red-300">{k}: {v}</span>)}

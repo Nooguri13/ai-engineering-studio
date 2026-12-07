@@ -64,6 +64,8 @@ def test_template_teacher_end_to_end():
     job = _wait(f"/api/distill/generate/jobs/{r.json()['id']}")
     assert job["status"] == "completed" and job["teacher_eval"] is None and len(job["rows"]) >= 5
     assert client.post("/api/distill/train", json={"name": "s", "dataset": "missing"}).status_code == 404
+    dup = {"name": "tmpl", "teacher": distill.TEMPLATE_TEACHER, "per_category": 2}
+    assert client.post("/api/distill/generate", json=dup).status_code == 409
     r = client.post("/api/distill/train", json={"name": "ci-student", "dataset": "tmpl", "epochs": 1, "max_len": 96})
     assert r.status_code == 200, r.text
     job = _wait(f"/api/finetune/jobs/{r.json()['id']}")
@@ -72,3 +74,28 @@ def test_template_teacher_end_to_end():
     assert job["params"]["method"] == "distill"
     client.delete("/api/finetune/adapters/ci-student")
     client.delete("/api/distill/datasets/tmpl")
+
+
+def test_failed_teacher_scoring_still_saves_dataset(monkeypatch):
+    def boom(job):
+        raise RuntimeError("Daily limit reached")
+
+    class R:
+        text, cost_usd = "", 0.0
+
+    def fake_chat(messages, model_id, temperature=0.3, max_tokens=512, feature="chat"):
+        r = R()
+        r.text = distill.template_ticket(distill.random.Random(len(messages[-1]["content"])), messages[-1]["content"][-60:])
+        return r
+
+    monkeypatch.setattr(distill, "evaluate_teacher", boom)
+    monkeypatch.setattr(distill.llm, "chat", fake_chat)
+    monkeypatch.setattr("app.routers.distill._teachers", lambda: [{"id": "fake:teacher"}])
+    r = client.post("/api/distill/generate", json={"name": "partial", "teacher": "fake:teacher", "per_category": 2,
+                                                  "evaluate_teacher": True})
+    assert r.status_code == 200, r.text
+    job = _wait(f"/api/distill/generate/jobs/{r.json()['id']}")
+    assert job["status"] == "completed", job["error"]
+    assert "Daily limit reached" in job["teacher_eval_error"] and job["rows"]
+    assert any(d["name"] == "partial" for d in client.get("/api/distill/datasets").json()["datasets"])
+    client.delete("/api/distill/datasets/partial")

@@ -128,6 +128,7 @@ class GenJob:
     dropped: dict = field(default_factory=dict)
     dropped_samples: list = field(default_factory=list)
     teacher_eval: dict | None = None
+    teacher_eval_error: str | None = None
     cost_usd: float = 0.0
     error: str | None = None
     started: float = field(default_factory=time.time)
@@ -196,16 +197,18 @@ def _run(job: GenJob) -> None:
                     job.cost_usd += got[1]
                 job.rows.append({"text": text, "label": cat, "topic": topic, "persona": persona})
             job.done += 1
-        if llm_teacher and p["evaluate_teacher"]:
-            job.phase = "Teacher classifying the real test tickets"
-            job.teacher_eval = evaluate_teacher(job)
         if not job.rows:
             raise ValueError("Every generated ticket was filtered out; try another teacher or more tickets")
-        job.cost_usd = round(job.cost_usd, 6)
-        (datasets_dir() / f"{job.name}.json").write_text(json.dumps(
-            {"name": job.name, "teacher": job.teacher, "created": time.time(), "rows": job.rows, "dropped": job.dropped,
-             "teacher_eval": job.teacher_eval and {k: v for k, v in job.teacher_eval.items() if k != "samples"},
-             "cost_usd": job.cost_usd}, indent=1))
+        _save(job)  # the tickets are usable even if the optional teacher scoring below fails
+        if llm_teacher and p["evaluate_teacher"]:
+            job.phase = "Teacher classifying the real test tickets"
+            try:
+                job.teacher_eval = evaluate_teacher(job)
+            except lora.Cancelled:
+                raise
+            except Exception as e:  # noqa: BLE001
+                job.teacher_eval_error = f"Teacher scoring failed; the dataset was saved without it: {e}"
+            _save(job)
         job.status, job.phase = "completed", "Done"
     except lora.Cancelled:
         job.status, job.phase = "cancelled", "Cancelled"
@@ -214,6 +217,14 @@ def _run(job: GenJob) -> None:
     finally:
         job.finished = time.time()
         _gen_lock.release()
+
+
+def _save(job: GenJob) -> None:
+    job.cost_usd = round(job.cost_usd, 6)
+    (datasets_dir() / f"{job.name}.json").write_text(json.dumps(
+        {"name": job.name, "teacher": job.teacher, "created": time.time(), "rows": job.rows, "dropped": job.dropped,
+         "teacher_eval": job.teacher_eval and {k: v for k, v in job.teacher_eval.items() if k != "samples"},
+         "cost_usd": job.cost_usd}, indent=1))
 
 
 def start_generation(name: str, teacher: str, params: dict) -> GenJob:
