@@ -83,3 +83,15 @@ def test_short_history_gaps_and_stable_spikes():
         grow[i], gap[i] = grow[59], True
     res = ts.detect_anomalies(d, grow, imputed=gap)
     assert not any(res["flags"][60:70]) and not [s for s in res["level_shifts"] if s["direction"] == "down"]
+
+
+def test_weekday_only_upload_gradual_growth_has_no_shift():
+    from datetime import date, timedelta
+    d = [(date(2025, 1, 6) + timedelta(days=i)) for i in range(140)]
+    vals = [100 + i * 0.5 + (i % 7) * 0.1 for i in range(140)]
+    gap = [x.weekday() >= 5 for x in d]
+    for i, g in enumerate(gap):
+        if g:
+            vals[i] = vals[i - 1]
+    res = ts.detect_anomalies([x.isoformat() for x in d], vals, imputed=gap)
+    assert res["level_shifts"] == []

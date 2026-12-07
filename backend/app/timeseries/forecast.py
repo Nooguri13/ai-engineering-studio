@@ -176,12 +176,11 @@ def cusum(resid: np.ndarray, k: float = 0.5, h: float = 10.0, clip: float = 3.0)
     return shifts
 
 
-def _wow(y: np.ndarray, gap: np.ndarray) -> np.ndarray:
-    d = y[7:] - y[:-7]
-    bad = gap[7:] | gap[:-7]
-    if bad.any() and (~bad).any():
-        d[bad] = np.median(d[~bad])  # neutral step: filled-in days can't build up a level shift
-    return d
+def _wow(y: np.ndarray, gap: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Week-over-week changes between observed days only, with their positions (filled-in days are dropped so
+    they neither build up a shift nor shrink the measured spread)."""
+    keep = ~(gap[7:] | gap[:-7])
+    return (y[7:] - y[:-7])[keep], np.nonzero(keep)[0]
 
 
 def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3.5, window: int = 28,
@@ -217,7 +216,9 @@ def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3
                        "severity": "critical" if sev > 2 * threshold else "warning"})
         i = j + 1
     # Week-over-week change removes the weekly pattern; a level shift shows as 7 shifted days, a spike as 1.
-    shifts = [{**s, "date": dates[s["index"] + 7], "detected": dates[s["detected_at"] + 7]} for s in cusum(_wow(y, gap))]
+    wow, pos = _wow(y, gap)
+    shifts = [{**s, "date": dates[pos[s["index"]] + 7], "detected": dates[pos[s["detected_at"]] + 7]}
+              for s in (cusum(wow) if len(wow) else [])]
     return {"threshold": threshold, "window": window, "expected": np.round(expected, 2).tolist(),
             "z": np.round(z, 2).tolist(), "flags": flags.tolist(), "alerts": alerts, "level_shifts": shifts}
 
