@@ -167,3 +167,23 @@ def test_loop_stop_and_final_unwrap():
     assert _loop_start([7, 7]) is None and _loop_start([1, 2, 3]) is None
     assert engine._unwrap_final('{"tool": "final_answer", "arguments": {"answer": "It is \\"warm\\"') == 'It is "warm"'
     assert engine._unwrap_final("plain answer") == "plain answer"
+
+
+def test_review_fixes():
+    from app.structured.constrained import fit_bounds
+    # repairs never touch string contents; whole-reply JSON (scalars, fenced snippets inside values) parses as is
+    assert extract_json('{"a": "x, }", "b": "None", "c": None,}')[0] == {"a": "x, }", "b": "None", "c": None}
+    assert extract_json('"hello"') == ("hello", []) and extract_json("42") == (42, [])
+    assert extract_json(json.dumps({"code": "```py\nprint(1)\n```"}))[0] == {"code": "```py\nprint(1)\n```"}
+    # no remote $ref fetching; slow regexes time out instead of hanging
+    assert "only references inside" in validate({}, {"$ref": "https://example.com/s.json"})[0]["message"]
+    assert "took too long" in validate("a" * 40 + "b", {"type": "string", "pattern": "^(a|a)*$"})[0]["message"]
+    # bounds
+    assert fit_bounds(0, {"exclusiveMinimum": 0}, True) == 1 and fit_bounds(0, {"minimum": 0.5}, True) == 1
+    assert fit_bounds(0.0, {"exclusiveMinimum": 0, "maximum": 1}, False) == 0.5
+    with pytest.raises(Unsupported, match="array items"):
+        Decoder(FakeScorer()).value({"type": "array", "minItems": 9, "items": {"type": "string"}})
+    # strict-mode nulls for omitted optional keys are dropped
+    schema = {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}, "b": {"type": "integer"}}}
+    value = {"a": "x", "b": None}
+    assert engine.drop_strict_nulls(value, schema) == ["$.b"] and value == {"a": "x"}
