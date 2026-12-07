@@ -1,4 +1,5 @@
 """Speed vs accuracy benchmarks for an embedding model and a small LLM across optimization variants."""
+import contextlib
 import copy
 import math
 import threading
@@ -15,6 +16,17 @@ LLM_NAME = "HuggingFaceTB/SmolLM2-135M-Instruct"
 EMB_NAME = "sentence-transformers/all-MiniLM-L6-v2"  # a transformer encoder, independent of the configured embedder
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
 _lock = threading.Lock()
+
+
+@contextlib.contextmanager
+def _torch_threads(n: int):
+    """Benchmarks pin the thread count; restore it so later inference in this process isn't affected."""
+    prev = torch.get_num_threads()
+    torch.set_num_threads(n)
+    try:
+        yield
+    finally:
+        torch.set_num_threads(prev)
 
 
 def _timeit(fn, runs: int) -> list[float]:
@@ -80,8 +92,7 @@ def embedding_benchmark(batch: int = 32, runs: int = 5, threads: int = 4) -> dic
     from transformers import AutoModel, AutoTokenizer
     name = EMB_NAME
     texts, labels = _tickets()
-    with _lock:
-        torch.set_num_threads(threads)
+    with _lock, _torch_threads(threads):
         tok = AutoTokenizer.from_pretrained(name)
         base = AutoModel.from_pretrained(name, attn_implementation="eager").eval()  # SDPA masks don't trace to ONNX
         all_enc = tok(texts, padding=True, truncation=True, max_length=128, return_tensors="pt")
@@ -140,8 +151,7 @@ def llm_benchmark(new_tokens: int = 32, threads: int = 4) -> dict:
     from transformers import AutoModelForCausalLM, AutoTokenizer
     text = (SAMPLE / "docs" / "llms_and_models.md").read_text()[:3000]
     prompt = "Explain what quantization does to a neural network in two sentences."
-    with _lock:
-        torch.set_num_threads(threads)
+    with _lock, _torch_threads(threads):
         tok = AutoTokenizer.from_pretrained(LLM_NAME)
         base = AutoModelForCausalLM.from_pretrained(LLM_NAME, dtype=torch.float32).eval()
         ids = tok.apply_chat_template([{"role": "user", "content": prompt}], add_generation_prompt=True, return_tensors="pt",
