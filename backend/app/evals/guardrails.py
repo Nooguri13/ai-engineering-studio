@@ -11,7 +11,7 @@ PII_PATTERNS: list[tuple[str, re.Pattern]] = [
     ("API_KEY", re.compile(r"\b(?:sk|pk|rk)-[A-Za-z0-9_-]{16,}|\bAKIA[0-9A-Z]{16}\b|\bhf_[A-Za-z0-9]{20,}|\bgh[pousr]_[A-Za-z0-9]{20,}")),
     ("EMAIL", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
     ("SSN", re.compile(r"\b\d{3}-\d{2}-\d{4}\b")),
-    ("CREDIT_CARD", re.compile(r"\b\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}\b|\b\d{4}([ -]?)\d{6}\2\d{5}\b|\b\d{13,19}\b")),
+    ("CREDIT_CARD", re.compile(r"\b\d+(?:[ -]\d+)*\b")),
     ("IP_ADDRESS", re.compile(r"\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b")),
     ("PHONE", re.compile(r"(?<![\w-])(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}(?![\w-])")),
 ]
@@ -39,17 +39,35 @@ def _luhn(number: str) -> bool:
     return len(digits) >= 13 and total % 10 == 0
 
 
+def _card_span(text: str) -> tuple[int, int] | None:
+    """Longest run of whole digit groups that holds 13-19 digits and passes Luhn, so neighbours can't hide a card."""
+    groups = [m.span() for m in re.finditer(r"\d+", text)]
+    best = None
+    for i in range(len(groups)):
+        for j in range(i, len(groups)):
+            s, e = groups[i][0], groups[j][1]
+            n = sum(ge - gs for gs, ge in groups[i:j + 1])
+            if n > 19:
+                break
+            if n >= 13 and _luhn(text[s:e]) and (best is None or e - s > best[1] - best[0]):
+                best = (s, e)
+    return best
+
+
 def detect_pii(text: str) -> list[dict]:
     found: list[dict] = []
     taken: list[tuple[int, int]] = []
     for kind, pattern in PII_PATTERNS:
         for m in pattern.finditer(text):
             s, e = m.span()
+            if kind == "CREDIT_CARD":
+                span = _card_span(m.group())
+                if span is None:
+                    continue
+                s, e = s + span[0], s + span[1]
             if any(s < te and e > ts for ts, te in taken):
                 continue
-            if kind == "CREDIT_CARD" and not _luhn(m.group()):
-                continue
-            found.append({"type": kind, "value": m.group(), "start": s, "end": e})
+            found.append({"type": kind, "value": text[s:e], "start": s, "end": e})
             taken.append((s, e))
     return sorted(found, key=lambda f: f["start"])
 
