@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import audio, evals, llm, ml, rag, system
+from app.routers import audio, clipper, evals, llm, ml, rag, system
 
 app = FastAPI(
     title="AI Engineering Studio",
@@ -12,5 +12,5 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"], expose_headers=["X-TTS-Model", "X-TTS-Latency-Ms"])
 
-for r in (system, rag, llm, ml, audio, evals):
+for r in (system, rag, llm, ml, audio, evals, clipper):
     app.include_router(r.router)

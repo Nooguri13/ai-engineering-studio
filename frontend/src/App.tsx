@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
+  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -16,6 +16,7 @@ import Anomaly from './pages/Anomaly'
 import Costs from './pages/Costs'
 import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
+import BrowserExtension from './pages/BrowserExtension'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -23,6 +24,7 @@ const PAGES = [
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
   { id: 'agent', label: 'AI Agent', icon: Bot, el: Agent, group: 'Generative AI' },
+  { id: 'extension', label: 'Browser Extension', icon: Puzzle, el: BrowserExtension, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
