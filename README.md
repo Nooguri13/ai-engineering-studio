@@ -29,6 +29,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
 | Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
+| Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
 
 ## Architecture
 
@@ -143,3 +144,4 @@ Backend tests cover RAG, Text-to-SQL, classification, recommendations, anomaly d
 7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
 8. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
 8. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
+9. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
