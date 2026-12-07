@@ -337,12 +337,16 @@ def local_scorer(messages: list[dict], feature: str):
         lm = _LocalHF.get(s.local_chat_model)
         prompt = lm.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         start = time.perf_counter()
-        with lm.lock, torch.no_grad():
-            scorer = HFScorer(lm.tok, lm.model, prompt)
-            yield scorer
-        n_in = len(lm.tok(prompt).input_ids)  # the prompt; repeated prefix passes are in scorer.tokens
-        latency = (time.perf_counter() - start) * 1000
-        scorer.usage = {"model": f"local:{s.local_chat_model}", "provider": "local", "input_tokens": n_in,
-                        "output_tokens": scorer.generated, "cost_usd": 0.0, "latency_ms": round(latency, 1)}
-        log_usage(feature, s.local_chat_model, "huggingface", n_in, scorer.usage["output_tokens"], 0.0, latency)
+        scorer = None
+        try:
+            with lm.lock, torch.no_grad():
+                scorer = HFScorer(lm.tok, lm.model, prompt)
+                yield scorer
+        finally:  # log the work even when decoding fails midway, so it still counts toward the daily quota
+            if scorer is not None:
+                n_in = len(lm.tok(prompt).input_ids)  # the prompt; repeated prefix passes are in scorer.tokens
+                latency = (time.perf_counter() - start) * 1000
+                scorer.usage = {"model": f"local:{s.local_chat_model}", "provider": "local", "input_tokens": n_in,
+                                "output_tokens": scorer.generated, "cost_usd": 0.0, "latency_ms": round(latency, 1)}
+                log_usage(feature, s.local_chat_model, "huggingface", n_in, scorer.generated, 0.0, latency)
 
