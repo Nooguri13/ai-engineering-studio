@@ -8,6 +8,7 @@ from pathlib import Path
 import httpx
 
 from app.coderag.chunk import language
+from app.core.auth import enabled as auth_enabled
 
 GH = re.compile(r"^(?:https?://)?(?:www\.)?github\.com/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))/([A-Za-z0-9._-]{1,100}?)"
                 r"(?:\.git)?/?(?:tree/([\w./-]{1,200}))?/?$")
@@ -18,7 +19,7 @@ MAX_ZIP = 60 * 2**20
 MAX_FILE = 200 * 2**10
 MAX_FILES = 3000
 MAX_TOTAL = 30 * 2**20
-STUDIO = Path(__file__).resolve().parents[3]
+BACKEND = Path(__file__).resolve().parents[2]  # backend/ in a checkout, /app in the Docker images
 
 
 def parse_url(url: str) -> tuple[str, str, str | None]:
@@ -28,12 +29,25 @@ def parse_url(url: str) -> tuple[str, str, str | None]:
     return m.group(1), m.group(2), m.group(3)
 
 
+def _check_public(client: httpx.Client, owner: str, repo: str) -> None:
+    """The server's token may read private repositories that a signed-in Studio user has no access to."""
+    r = client.get(f"https://api.github.com/repos/{owner}/{repo}",
+                   headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})
+    if r.status_code == 404:
+        raise ValueError(f"Repository {owner}/{repo} not found")
+    r.raise_for_status()
+    if r.json().get("private") and auth_enabled():
+        raise ValueError("Private repositories can only be indexed when sign-in is off (single-user mode)")
+
+
 def download(owner: str, repo: str, ref: str | None) -> bytes:
     # codeload serves public archives without touching the 60-requests/hour anonymous API limit;
     # with a token, the API also reaches private repositories (it redirects to a signed codeload URL)
     url = (f"https://api.github.com/repos/{owner}/{repo}/zipball/{ref or ''}".rstrip("/") if os.environ.get("GITHUB_TOKEN")
            else f"https://codeload.github.com/{owner}/{repo}/zip/{ref or 'HEAD'}")
     with httpx.Client(timeout=60, headers={"User-Agent": "ai-engineering-studio"}) as client:
+        if os.environ.get("GITHUB_TOKEN"):
+            _check_public(client, owner, repo)
         for _ in range(3):  # follow redirects only between GitHub's API and archive hosts
             host = httpx.URL(url).host
             headers = {"Accept": "application/vnd.github+json"} if host == "api.github.com" else {}
@@ -99,12 +113,11 @@ def files_from_zip(data: bytes) -> dict[str, str]:
     return out
 
 
-def studio_files(subdirs=("backend/app",)) -> dict[str, str]:
-    """This Studio's own source, as an offline demo repository."""
+def studio_files() -> dict[str, str]:
+    """This Studio's own backend source, as an offline demo repository (paths as in the git checkout)."""
     out = {}
-    for sub in subdirs:
-        for p in sorted((STUDIO / sub).rglob("*")):
-            rel = p.relative_to(STUDIO).as_posix()
-            if p.is_file() and _keep(rel, p.stat().st_size) and (t := _text(p.read_bytes())) is not None:
-                out[rel] = t
+    for p in sorted((BACKEND / "app").rglob("*")):
+        rel = "backend/" + p.relative_to(BACKEND).as_posix()
+        if p.is_file() and _keep(rel, p.stat().st_size) and (t := _text(p.read_bytes())) is not None:
+            out[rel] = t
     return out
