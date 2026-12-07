@@ -9,6 +9,9 @@ create table if not exists documents (
   embedding vector(384)
 );
 
+-- Block anon/authenticated API roles; the backend uses the service-role key, which bypasses RLS.
+alter table documents enable row level security;
+
 create index if not exists documents_embedding_idx on documents using hnsw (embedding vector_cosine_ops);
 
 create or replace function match_documents(query_embedding vector(384), match_count int default 4, filter jsonb default '{}')

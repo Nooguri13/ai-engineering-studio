@@ -77,7 +77,7 @@ All settings live in `backend/.env` (see `backend/.env.example`).
 | OpenAI chat, embeddings, Whisper, TTS | `OPENAI_API_KEY`, `EMBEDDING_PROVIDER=openai` |
 | Open-source API (Ollama, Groq, Together, vLLM) | `OSS_API_BASE_URL`, `OSS_API_KEY`, `OSS_CHAT_MODEL` |
 | Local models | `LOCAL_CHAT_MODEL`, `LOCAL_EMBEDDING_MODEL`, `LOCAL_STT_MODEL`, `LOCAL_TTS_MODEL`, `ENABLE_LOCAL_LLM` |
-| Supabase pgvector | Run `supabase/schema.sql`, then set `VECTOR_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` |
+| Supabase pgvector | Run `supabase/schema.sql`, then set `VECTOR_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` (service-role key; the table has row-level security on) |
 | MongoDB | `MONGODB_URI`, `MONGODB_DB` |
 
 Changing the embedding model changes the vector dimension. Re-ingest documents after switching, and update `vector(384)` in `supabase/schema.sql` (OpenAI `text-embedding-3-small` is 1536).
