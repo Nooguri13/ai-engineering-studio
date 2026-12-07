@@ -20,6 +20,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
+| Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
 
 ## Architecture
 
@@ -109,3 +110,4 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
 8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
+9. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
