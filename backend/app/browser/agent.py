@@ -108,7 +108,7 @@ def fetch_public(method: str, url: str, headers: dict, body: bytes | None) -> tu
                 loc = r.headers.get("location")
                 if r.status_code in (301, 302, 303, 307, 308) and loc:
                     nxt = urljoin(url, loc)
-                    if urlsplit(nxt).hostname != parts.hostname:
+                    if urlsplit(nxt)[:2] != parts[:2]:  # new scheme or host: don't carry credentials over
                         headers = {k: v for k, v in headers.items() if k.lower() not in ("cookie", "authorization")}
                     if r.status_code == 303 or (r.status_code in (301, 302) and method == "POST"):
                         method, body = "GET", None
