@@ -180,7 +180,7 @@ def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3
     y = np.asarray(values, dtype=float)
     expected = fit_predict(y, "fourier_regression", 0)[0]
     resid = y - expected
-    floor = 0.01 * float(np.median(np.abs(y))) or 1e-9  # near-perfect fits shouldn't turn tiny bias into alerts
+    floor = 0.01 * float(np.std(y)) or 1e-9  # near-perfect fits shouldn't turn tiny bias into alerts
     z = np.zeros(len(y))
     for i in range(len(y)):
         hist = resid[max(0, i - window):i] if i >= 14 else resid[:window]
