@@ -141,12 +141,16 @@ def symbols(idx: dict, name: str, limit: int = 50) -> dict:
     if not re.fullmatch(r"[A-Za-z_][\w.]{0,100}", name):
         raise ValueError("Give an identifier such as get_store or ChromaStore.search")
     last = name.rsplit(".", 1)[-1]
+    def match(symbol: str, path: str) -> bool:  # get_settings, Store.search, app.config.get_settings
+        full = re.sub(r"\.[^./]+$", "", path).replace("/", ".") + "." + symbol
+        return symbol.rsplit(".", 1)[-1] == last if "." not in name else full == name or full.endswith("." + name)
+
     defs = []
     for c in idx["chunks"]:
-        if c["symbol"] == name or "." not in name and c["symbol"].rsplit(".", 1)[-1] == last:
+        if match(c["symbol"], c["path"]):
             defs.append(_hit(c, 1))
         for m, s, e in c.get("methods", []):  # methods of classes small enough to stay one chunk
-            if name in (f"{c['symbol']}.{m}", m):
+            if match(f"{c['symbol']}.{m}", c["path"]):
                 lines = idx["files"][c["path"]].splitlines()
                 defs.append(_hit({**c, "symbol": f"{c['symbol']}.{m}", "kind": "method", "start": s, "end": e,
                                   "text": "\n".join(lines[s - 1:e])}, 1))

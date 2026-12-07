@@ -86,6 +86,9 @@ def test_index_search_symbols_and_file(indexed):
     assert hits[0]["symbol"] == "get_user_by_id"
     hy = client.post("/api/coderag/search", json={"repo": RID, "query": "cart price"}).json()["results"]
     assert hy and "ranks" in hy[0]
+    for q in ("Small.search", "shop.cart.Small.search", "search"):
+        m = client.get("/api/coderag/symbols", params={"repo": RID, "name": q}).json()["definitions"]
+        assert any(d["symbol"] == "Small.search" for d in m), q
     m = client.get("/api/coderag/symbols", params={"repo": RID, "name": "Small.search"}).json()["definitions"]
     assert [(d["symbol"], d["text"].split("\n")[0].strip()) for d in m] == [("Small.search", "def search(self, q):")]
     s = client.get("/api/coderag/symbols", params={"repo": RID, "name": "priceOf"}).json()
