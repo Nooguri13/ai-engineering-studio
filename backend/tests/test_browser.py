@@ -78,12 +78,17 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
 
     class H(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path == "/same":
+                self.send_response(302)
+                self.send_header("Location", "/ok")
+                self.end_headers()
+                return
             if self.path == "/hop":
                 self.send_response(302)
                 self.send_header("Location", f"http://internal.test:{port}/secret")
                 self.end_headers()
                 return
-            body = f"host={self.headers['Host']}".encode()
+            body = f"host={self.headers['Host']} cookie={self.headers.get('Cookie')}".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
             self.end_headers()
@@ -104,7 +109,11 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
     monkeypatch.setattr(ag, "_resolve_public", resolve)
     try:
         _, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/ok", {"Cookie": "a=1"}, None)
-        assert status == 200 and body == f"host=public.test:{port}".encode()
+        assert status == 200 and body == f"host=public.test:{port} cookie=a=1".encode()
+        final, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/same", {"Cookie": "a=1"}, None)
+        assert final.endswith("/ok") and body.endswith(b"cookie=None")
+        _, status, headers, _ = ag.fetch_public("GET", f"http://public.test:{port}/same", {}, None, follow=False)
+        assert status == 302 and headers["location"] == "/ok"
         with pytest.raises(ag.Blocked, match="internal.test"):  # redirect hops are checked too
             ag.fetch_public("GET", f"http://public.test:{port}/hop", {"Authorization": "x"}, None)
         with pytest.raises(ag.Blocked, match="internal.test"):
@@ -157,6 +166,11 @@ def test_agent_follows_new_tab_and_honours_stop(monkeypatch):
                            {"action": "done", "answer": "ok"}])
     res = ag.run_task("open help and come back", "https://shop.demo/", "x", 5, screenshots=False)
     assert res["final_url"] == "https://shop.demo/" and res["steps"][2]["url"] == "https://shop.demo/"
+    scripted(monkeypatch, [lambda p: {"action": "click", "id": find(p, r'link "Help center"')},
+                           lambda p: {"action": "click", "id": find(p, r'link "Contact support"')},
+                           {"action": "back"}, {"action": "back"}, {"action": "done", "answer": "ok"}])
+    res = ag.run_task("browse help, come back", "https://shop.demo/", "x", 6, screenshots=False)
+    assert [s["url"] for s in res["steps"]][2:] == ["https://help.demo/contact", "https://help.demo/", "https://shop.demo/"]
     stop = {"now": False}
 
     def chat(messages, model, **kw):
@@ -172,7 +186,8 @@ def test_graders_need_the_exact_result():
     price, ret, flight = (BY_ID[k]["check"] for k in ("price-lookup", "return-window", "cheapest-flight"))
     assert price({}, "It costs $1,099.00")[0] and not price({}, "$11,099")[0]
     assert price({}, "USD 1 099")[0] and price({}, "1\u202f099 $")[0] and not price({}, "$11 099")[0]
-    assert ret({}, "30 days")[0] and not ret({}, "130 days")[0]
+    assert ret({}, "30 days")[0] and not ret({}, "130 days")[0] and not ret({}, "1,030 days")[0]
+    assert not flight({}, "$1,219")[0]
     assert flight({}, "$219 on 2027-03-14")[0] and not flight({}, "$2,190")[0]
     order = {"items": {"sleeve-14": 1}, "shipping": "standard", "name": "Alan Turing", "email": "bob@example.com"}
     assert not BY_ID["fix-cart"]["check"]({"shop.demo": {"orders": [order]}}, "")[0]
