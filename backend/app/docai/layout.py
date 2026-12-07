@@ -368,10 +368,14 @@ def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, p
         for i, page in enumerate(pdf.pages):
             t = time.perf_counter()
             # Viewers and PDFium show only the crop box, so measure and place everything relative to it
-            ox, oy = page.cropbox[0] - page.bbox[0], page.cropbox[1] - page.bbox[1]
-            if tuple(page.cropbox) != tuple(page.bbox):
-                page = page.within_bbox(page.cropbox)
-            w, h = float(page.cropbox[2] - page.cropbox[0]), float(page.cropbox[3] - page.cropbox[1])
+            b = page.bbox  # the visible area is the crop box clipped to the media box
+            cb = (max(page.cropbox[0], b[0]), max(page.cropbox[1], b[1]), min(page.cropbox[2], b[2]), min(page.cropbox[3], b[3]))
+            if cb[2] <= cb[0] or cb[3] <= cb[1]:
+                cb = tuple(b)
+            ox, oy = cb[0] - b[0], cb[1] - b[1]
+            if cb != tuple(b):
+                page = page.within_bbox(cb)
+            w, h = float(cb[2] - cb[0]), float(cb[3] - cb[1])
             segs, tables = _pdf_segments(page)
             if ox or oy:
                 segs = [replace(s, x0=s.x0 - ox, x1=s.x1 - ox, top=s.top - oy, bottom=s.bottom - oy) for s in segs]
