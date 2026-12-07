@@ -51,7 +51,7 @@ class BenchReq(BaseModel):
 
 def _needs_build():
     g = kg.get_graph()
-    if g is None or g.number_of_edges() == 0:
+    if g is None or (g.number_of_edges() == 0 and not g.graph.get("doc_ids")):
         kg.build()
 
 
