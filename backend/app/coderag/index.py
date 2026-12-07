@@ -142,8 +142,11 @@ def symbols(idx: dict, name: str, limit: int = 50) -> dict:
         raise ValueError("Give an identifier such as get_store or ChromaStore.search")
     last = name.rsplit(".", 1)[-1]
     def match(symbol: str, path: str) -> bool:  # get_settings, Store.search, app.config.get_settings
-        full = re.sub(r"(/__init__)?\.[^./]+$", "", path).replace("/", ".") + "." + symbol  # pkg/__init__.py → pkg
-        return symbol.rsplit(".", 1)[-1] == last if "." not in name else full == name or full.endswith("." + name)
+        if "." not in name:
+            return symbol.rsplit(".", 1)[-1] == last
+        mod = re.sub(r"\.[^./]+$", "", path).replace("/", ".")
+        mods = [mod, mod.removesuffix(".__init__")] if path.endswith("/__init__.py") else [mod]  # pkg/__init__.py → pkg
+        return any(f"{m}.{symbol}" == name or f"{m}.{symbol}".endswith("." + name) for m in mods)
 
     defs = []
     for c in idx["chunks"]:

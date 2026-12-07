@@ -89,8 +89,11 @@ def test_index_search_symbols_and_file(indexed):
     for q in ("Small.search", "shop.cart.Small.search", "search"):
         m = client.get("/api/coderag/symbols", params={"repo": RID, "name": q}).json()["definitions"]
         assert any(d["symbol"] == "Small.search" for d in m), q
-    assert index.symbols({"chunks": [{"id": 0, "symbol": "checkout", "path": "shop/__init__.py", "start": 1, "end": 1, "text": "",
-                                      "kind": "function", "language": "python"}], "files": {}}, "shop.checkout")["definitions"]
+    def found(path, q):
+        c = {"id": 0, "symbol": "checkout", "path": path, "start": 1, "end": 1, "text": "", "kind": "function", "language": "x"}
+        return bool(index.symbols({"chunks": [c], "files": {}}, q)["definitions"])
+    assert found("shop/__init__.py", "shop.checkout") and found("shop/__init__.py", "shop.__init__.checkout")
+    assert not found("shop/__init__.ts", "shop.checkout") and found("shop/__init__.ts", "shop.__init__.checkout")
     m = client.get("/api/coderag/symbols", params={"repo": RID, "name": "Small.search"}).json()["definitions"]
     assert [(d["symbol"], d["text"].split("\n")[0].strip()) for d in m] == [("Small.search", "def search(self, q):")]
     s = client.get("/api/coderag/symbols", params={"repo": RID, "name": "priceOf"}).json()
