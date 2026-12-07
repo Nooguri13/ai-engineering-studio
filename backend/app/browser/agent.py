@@ -295,7 +295,7 @@ def _route(web: DemoWeb, internet: bool):
             # Chromium would follow a fulfilled redirect without routing it, so redirect from the page instead:
             # the new navigation is routed and checked, and its address and relative URLs are right.
             to = json.dumps(urljoin(req.url, loc)).replace("<", "\\u003c")
-            headers = {k: v for k, v in headers.items() if k.lower() not in ("location", "content-type")}
+            headers = {k: v for k, v in headers.items() if k.lower() == "set-cookie"}  # no CSP blocking the script
             return route.fulfill(status=200, headers=headers, content_type="text/html",
                                  body=f"<script>location.replace({to})</script>")
         return route.fulfill(status=status, headers=headers, body=body)
