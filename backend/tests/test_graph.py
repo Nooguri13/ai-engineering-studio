@@ -44,9 +44,16 @@ def test_llm_extraction_requires_generative_model():
     assert client.post("/api/graph/build", json={"extractor": "llm"}).status_code == 400
 
 
-def test_deleting_a_document_drops_the_graph():
+def test_deleting_a_document_prunes_only_its_facts():
     client.post("/api/graph/load-samples")
+    before = kg.get_graph().number_of_edges()
     doc = next(d for d in client.get("/api/rag/documents").json()["documents"] if d["source"] == "maya_chen.md")
     client.delete(f"/api/rag/documents/{doc['doc_id']}")
-    assert client.get("/api/graph/stats").json()["built"] is False
-    assert client.post("/api/graph/load-samples").json()["graph"]["nodes"] > 10
+    g = kg.get_graph()
+    assert 0 < g.number_of_edges() < before and "maya_chen.md" not in g.graph["sources"]
+    assert all(ev["source"] != "maya_chen.md" for *_, d in g.edges(data=True) for ev in d["evidence"])
+    assert kg.is_stale() is False
+    client.post("/api/rag/text", json={"text": "Zara Okoye leads Project Comet.", "source": "zara.md"})
+    assert kg.is_stale() is True
+    client.post("/api/graph/load-samples")
+    assert "zara.md" in kg.get_graph().graph["sources"] and kg.is_stale() is False

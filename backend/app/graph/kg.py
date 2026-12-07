@@ -183,13 +183,43 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     pos = nx.spring_layout(und.subgraph(top), seed=42, k=1.2 / max(len(top), 1) ** 0.5, weight="weight") if top else {}
     for n, (x, y) in pos.items():
         g.nodes[n]["x"], g.nodes[n]["y"] = round(float(x), 4), round(float(y), 4)
+    g.graph.update(extractor=extractor, sources=sorted({c["metadata"]["source"] for c in chunks}))
     names = list(g.nodes)
     emb = embed_texts([g.nodes[n]["label"] for n in names]) if names else []
     with _lock:
         _graph, _node_emb = g, dict(zip(names, emb))
-    (get_settings().data_dir / "knowledge_graph.json").write_text(json.dumps(nx.node_link_data(g, edges="links")))
+        _save(g)
     return {**stats(), "extractor": extractor, "chunks": len(chunks), "triples": len(triples),
             "build_ms": round((time.perf_counter() - start) * 1000, 1), "cost_usd": round(cost, 6)}
+
+
+def _save(g: nx.DiGraph) -> None:
+    (get_settings().data_dir / "knowledge_graph.json").write_text(json.dumps(nx.node_link_data(g, edges="links")))
+
+
+def remove_source(source: str) -> None:
+    """Drop facts whose only evidence came from a deleted document, keeping the rest (including LLM-extracted facts)."""
+    g = get_graph()
+    if g is None:
+        return
+    with _lock:
+        for a, b, d in list(g.edges(data=True)):
+            d["evidence"] = [ev for ev in d["evidence"] if ev["source"] != source]
+            if not d["evidence"]:
+                g.remove_edge(a, b)
+        g.remove_nodes_from([n for n in list(g.nodes) if g.degree(n) == 0])
+        for n in g.nodes:
+            g.nodes[n]["sources"] = [s for s in g.nodes[n].get("sources", []) if s != source]
+        g.graph["sources"] = [s for s in g.graph.get("sources", []) if s != source]
+        for n in [n for n in _node_emb if n not in g]:
+            del _node_emb[n]
+        _save(g)
+
+
+def is_stale() -> bool:
+    """True when the knowledge base has documents the graph was not built from."""
+    g = get_graph()
+    return g is None or not {d["source"] for d in get_vector_store().documents()} <= set(g.graph.get("sources", []))
 
 
 def reset() -> None:
