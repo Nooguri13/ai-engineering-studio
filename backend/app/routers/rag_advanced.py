@@ -39,7 +39,7 @@ class AdvancedChatReq(AdvancedSearchReq):
 
 class BenchmarkReq(BaseModel):
     k: int = Field(1, ge=1, le=10)
-    presets: list[str] = list(advanced.PRESETS)
+    presets: list[str] = Field(list(advanced.PRESETS), max_length=len(advanced.PRESETS))
 
 
 @router.post("/search")
@@ -75,7 +75,7 @@ def benchmark(req: BenchmarkReq):
     load_samples()
     items = json.loads(EVAL_SET.read_text())
     rows = []
-    for name in req.presets:
+    for name in dict.fromkeys(req.presets):
         if name not in advanced.PRESETS:
             continue
         ranks, latency = [], []
