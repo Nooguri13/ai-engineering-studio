@@ -8,6 +8,7 @@ fastapi==0.165.2
 faster-whisper==1.2.1
 httpx==0.28.1
 joblib==1.6.0
+jsonschema==4.26.0
 langchain==1.5.2
 langchain-core==1.9.1
 langchain-openai==1.8.7

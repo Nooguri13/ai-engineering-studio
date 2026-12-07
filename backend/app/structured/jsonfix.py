@@ -1,0 +1,124 @@
+"""Lenient JSON extraction from model text, schema checks and readable validation errors."""
+import json
+import re
+
+from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import SchemaError
+
+MAX_SCHEMA_CHARS = 20_000
+_NESTED_QUANTIFIER = re.compile(r"\([^)]*[+*}][^)]*\)\s*[+*{]")  # e.g. (a+)+ : catastrophic backtracking
+
+
+class ParseError(ValueError):
+    pass
+
+
+def check_schema(schema: dict) -> None:
+    """Reject invalid schemas and regexes that could hang the validator (ReDoS)."""
+    if len(json.dumps(schema)) > MAX_SCHEMA_CHARS:
+        raise ValueError(f"Schema is larger than {MAX_SCHEMA_CHARS} characters")
+    try:
+        Draft202012Validator.check_schema(schema)
+    except SchemaError as e:
+        raise ValueError(f"Invalid JSON Schema: {e.message}") from e
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, val in node.items():
+                if key == "pattern" and isinstance(val, str):
+                    _check_regex(val)
+                elif key == "patternProperties" and isinstance(val, dict):
+                    for p in val:
+                        _check_regex(p)
+                walk(val)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(schema)
+
+
+def _check_regex(p: str) -> None:
+    if len(p) > 200 or _NESTED_QUANTIFIER.search(p) or re.search(r"\\\d", p):
+        raise ValueError(f"Regex pattern '{p[:40]}' is too long or uses nested quantifiers/backreferences")
+
+
+def _balanced(text: str, start: int) -> str | None:
+    depth, in_str, esc = 0, False, False
+    for i in range(start, len(text)):
+        c = text[i]
+        if in_str:
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                in_str = False
+        elif c == '"':
+            in_str = True
+        elif c in "{[":
+            depth += 1
+        elif c in "}]":
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+    return None
+
+
+def extract_json(text: str) -> tuple[object, list[str]]:
+    """Find the JSON value in a model reply. Returns (value, repairs applied); raises ParseError."""
+    repairs = []
+    body = text.strip()
+    if m := re.search(r"```(?:json)?\s*(.*?)```", body, re.DOTALL):
+        body = m.group(1).strip()
+        repairs.append("removed Markdown code fence")
+    starts = [i for i in (body.find("{"), body.find("[")) if i >= 0]
+    if not starts:
+        raise ParseError("No JSON object found in the reply")
+    start = min(starts)
+    chunk = _balanced(body, start)
+    if chunk is None:
+        raise ParseError("The JSON is cut off (unbalanced brackets); the reply may have hit max tokens")
+    if start > 0 or body[start + len(chunk):].strip():
+        repairs.append("ignored text around the JSON")
+    try:
+        return json.loads(chunk), repairs
+    except json.JSONDecodeError as first:
+        fixed = chunk
+        if re.search(r",\s*[}\]]", fixed):
+            fixed = re.sub(r",\s*([}\]])", r"\1", fixed)
+            repairs.append("removed trailing comma")
+        if '"' not in fixed and "'" in fixed:
+            fixed = fixed.replace("'", '"')
+            repairs.append("replaced single quotes")
+        py = re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", re.sub(r"\bNone\b", "null", fixed)))
+        if py != fixed:
+            fixed = py
+            repairs.append("converted Python literals")
+        try:
+            return json.loads(fixed), repairs
+        except json.JSONDecodeError:
+            raise ParseError(f"Invalid JSON: {first.msg} at line {first.lineno} column {first.colno}") from first
+
+
+def _path(parts) -> str:
+    out = "$"
+    for p in parts:
+        out += f"[{p}]" if isinstance(p, int) else f".{p}"
+    return out
+
+
+def validate(value: object, schema: dict, limit: int = 20) -> list[dict]:
+    v = Draft202012Validator(schema, format_checker=FormatChecker())
+    errs = sorted(v.iter_errors(value), key=lambda e: list(map(str, e.absolute_path)))
+    return [{"path": _path(e.absolute_path), "message": e.message[:300]} for e in errs[:limit]]
+
+
+def check_text(text: str, schema: dict) -> dict:
+    """Parse + validate in one step, for the playground's 'validate only' button and every model attempt."""
+    try:
+        value, repairs = extract_json(text)
+    except ParseError as e:
+        return {"parsed": False, "value": None, "repairs": [], "errors": [{"path": "$", "message": str(e)}], "valid": False}
+    errors = validate(value, schema)
+    return {"parsed": True, "value": value, "repairs": repairs, "errors": errors, "valid": not errors}
