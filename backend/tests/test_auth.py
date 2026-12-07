@@ -142,3 +142,15 @@ def test_speech_counts_against_quota(client):
     get_settings().auth_daily_model_calls = 0
     r = client.post("/api/audio/speak", json={"text": "hello"}, headers=hdr("hank"))
     assert r.status_code == 429
+
+
+def test_voice_chat_keeps_answer_when_speech_quota_runs_out(client, monkeypatch):
+    from app.routers import audio
+
+    monkeypatch.setattr(audio, "transcribe", lambda *a, **k: {"text": "what is rag?"})
+    def no_quota(*a, **k):
+        raise auth.QuotaExceeded("Daily limit reached")
+    monkeypatch.setattr(audio, "synthesize", no_quota)
+    r = client.post("/api/audio/voice-chat", files={"file": ("a.wav", b"x")}, data={"model": "echo:extractive"},
+                    headers=hdr("ivy"))
+    assert r.status_code == 200 and r.json()["answer"] and "Daily limit" in r.json()["audio_error"]
