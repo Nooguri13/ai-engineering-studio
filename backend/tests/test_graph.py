@@ -68,3 +68,14 @@ def test_deleting_duplicate_keeps_evidence_for_remaining_copy():
     assert g.number_of_edges() and all(d["evidence"] for *_, d in g.edges(data=True))
     assert client.post("/api/graph/query", json={"question": "Where does Maya Chen work?"}).status_code == 200
     client.delete(f"/api/rag/documents/{ids[1]}")
+
+
+def test_deleting_a_document_drops_a_relation_only_it_stated():
+    a = client.post("/api/rag/text", json={"text": "Iris Novak works at Helix Labs.", "source": "a.md"}).json()["doc_id"]
+    b = client.post("/api/rag/text", json={"text": "Iris Novak founded Helix Labs.", "source": "b.md"}).json()["doc_id"]
+    client.post("/api/graph/build", json={"extractor": "rules"})
+    edge = lambda: next(d for x, y, d in kg.get_graph().edges(data=True) if "iris" in x and "helix" in y)  # noqa: E731
+    assert {"works at", "founded"} <= set(edge()["relation"].split("; "))
+    client.delete(f"/api/rag/documents/{a}")
+    assert edge()["relation"] == "founded"
+    client.delete(f"/api/rag/documents/{b}")

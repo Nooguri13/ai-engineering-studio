@@ -14,9 +14,9 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel, Field, field_validator
 
 from app.evals.guardrails import detect_pii, redact
+from app.graph import kg
 from app.providers.embeddings import embed_texts
 from app.providers.llm import chat
-from app.graph import kg
 from app.rag.ingest import ingest_text
 from app.rag.vectorstore import get_vector_store
 
