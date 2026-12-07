@@ -192,7 +192,19 @@ def ask(question: str, model: str | None, max_attempts: int = 3, summary: bool =
             "summary": text, "attempts": attempts, "cost_usd": round(cost + c, 6)}
 
 
+def _decimals(v: float) -> int:
+    r = repr(float(v))
+    return len(r.split(".")[1].rstrip("0")) if "." in r and "e" not in r else 6
+
+
+def _same_value(x, y) -> bool:
+    if isinstance(x, float) and isinstance(y, float):
+        return abs(x - y) <= 0.5 * 10 ** -min(_decimals(x), _decimals(y)) + 1e-9  # compare at the coarser precision
+    return x == y
+
+
 def same_result(a: dict, b: dict) -> bool:
-    """Execution accuracy: compare result sets (order-insensitive, floats rounded, column names ignored)."""
-    norm = lambda rows: sorted((tuple(round(v, 2) if isinstance(v, float) else v for v in r) for r in rows), key=repr)  # noqa: E731
-    return norm(a["rows"]) == norm(b["rows"])
+    """Execution accuracy: order-insensitive, column names ignored, floats compared at the coarser of the two precisions."""
+    key = lambda r: repr(tuple(round(v) if isinstance(v, float) else v for v in r))  # noqa: E731
+    ra, rb = sorted(a["rows"], key=key), sorted(b["rows"], key=key)
+    return len(ra) == len(rb) and all(len(x) == len(y) and all(map(_same_value, x, y)) for x, y in zip(ra, rb))
