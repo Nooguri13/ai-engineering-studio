@@ -22,7 +22,7 @@ async function init() {
     status(`Backend not reachable at ${settings.backendUrl}. Start it or change it in Settings.`, true)
   })
   studioApi('/llm/models').then(({ models }) => {
-    $('model').innerHTML = models.map((m) => `<option value="${m.id}">${m.provider} · ${m.name}</option>`).join('')
+    $('model').replaceChildren(...models.map((m) => new Option(`${m.provider} · ${m.name}`, m.id)))
   }).catch(() => {})
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   try {
