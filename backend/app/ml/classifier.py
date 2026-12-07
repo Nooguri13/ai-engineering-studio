@@ -39,7 +39,8 @@ def train(name: str, texts: list[str], labels: list[str]) -> dict:
     y = np.array(labels)
     stratify = y if min(np.unique(y, return_counts=True)[1]) >= 2 and len(y) >= 10 else None
     if len(y) >= 10:
-        X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=0.25, random_state=42, stratify=stratify)
+        test_size = max(round(len(y) * 0.25), len(np.unique(y))) if stratify is not None else 0.25
+        X_tr, X_te, y_tr, y_te = train_test_split(X, y, test_size=test_size, random_state=42, stratify=stratify)
     else:
         X_tr, X_te, y_tr, y_te = X, X, y, y
     clf = LogisticRegression(max_iter=2000, C=4.0).fit(X_tr, y_tr)
