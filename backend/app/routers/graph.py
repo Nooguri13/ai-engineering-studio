@@ -70,7 +70,7 @@ def load_samples():
     existing = {d["source"] for d in get_vector_store().documents()}
     added = [ingest_text(p.read_text(), p.name)["source"] for p in sorted((SAMPLES / "graph_docs").glob("*.md"))
              if p.name not in existing]
-    return {"ingested": added, "graph": kg.build() if added or kg.get_graph() is None else kg.stats()}
+    return {"ingested": added, "graph": kg.build() if added or kg.is_stale() else kg.stats()}
 
 
 @router.get("/stats")
