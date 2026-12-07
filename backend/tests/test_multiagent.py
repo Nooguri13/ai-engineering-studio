@@ -109,3 +109,10 @@ def test_critic_rejects_ungrounded_draft_and_revision_loop_is_bounded():
     assert graph._after_critic({**state, **out}) == "writer"
     out2 = graph.critic({**state, "revisions": 1})
     assert out2["critique"]["final"] and graph._after_critic({**state, **out2}) == graph.END
+
+
+def test_grounding_counts_numbers():
+    from app.multiagent.graph import grounding
+    obs = [{"result": {"expression": "6*7", "result": 42}}]
+    assert grounding("6*7 = 42", obs) == 1.0
+    assert grounding("6*7 = 41", obs) < 0.5

@@ -170,8 +170,8 @@ _STOP = set("the a an of and or to in is are was for on with that this it as by 
 def grounding(draft: str, obs: list[dict]) -> float:
     """Share of the draft's content words that appear in the evidence: a cheap hallucination signal."""
     def stems(text: str) -> list[str]:  # crude stemming: "anomalies"/"anomaly" and "outliers"/"outlier" match
-        return [w.strip(".")[:6] for w in re.findall(r"[a-z0-9.]+", text.lower()) if w.strip(".") not in _STOP
-                and len(w.strip(".")) > 2]
+        words = [w.strip(".") for w in re.findall(r"[a-z0-9.]+", text.lower())]
+        return [w[:6] for w in words if w not in _STOP and (len(w) > 2 or w.isdigit())]
     words = stems(draft)
     ev = set(stems(json.dumps([o["result"] for o in obs], default=str)))
     return sum(w in ev for w in words) / len(words) if words else 0.0
