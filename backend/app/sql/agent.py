@@ -69,8 +69,11 @@ def rule_based_sql(question: str) -> str:
     q = question.lower()
     metric = next(((a, e) for kws, a, e in METRICS if any(re.search(rf"\b{re.escape(k)}\b", q) for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
+    status = next((st for st in ("completed", "refunded", "cancelled") if re.search(rf"\b{st}\b", q)), None)
+    if status and not re.search(r"\b(by|per|each)\s+status", q):
+        dims = [d for d in dims if d[0] != "status"]
     blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
-    if any(d[0] == "status" for d in dims):
+    if status or any(d[0] == "status" for d in dims):
         blocked = [w for w in blocked if not w.startswith("refund")]
     if metric is None or blocked:
         raise ValueError("The rule-based parser only understands totals of revenue, orders, customers, units and "
@@ -80,7 +83,7 @@ def rule_based_sql(question: str) -> str:
         if all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
                 and not any(cat.lower() in q for cat in db.PRODUCTS):
             return _customers_only(q, dims)
-    where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
+    where = [f"o.status = '{status}'"] if status else [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
     if m := re.search(r"\b(20\d\d)\b", q):
         where.append(f"strftime('%Y', o.order_date) = '{m.group(1)}'")
     for cat in db.PRODUCTS:
