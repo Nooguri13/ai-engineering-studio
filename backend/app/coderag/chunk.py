@@ -77,6 +77,7 @@ def _python(path, lines, text) -> list[dict]:
             s, e = start_of(node), node.end_lineno
             if e - s + 1 <= MAX_LINES or not methods:
                 out += _sized(path, "python", lines, s, e, node.name, "class")
+                out[-1]["methods"] = [[m.name, start_of(m), m.end_lineno] for m in methods]
                 continue
             header_end = start_of(methods[0]) - 1
             out.append(_chunk(path, "python", lines, s, max(header_end, s), node.name, "class"))

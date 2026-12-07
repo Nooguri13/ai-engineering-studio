@@ -1,9 +1,11 @@
 """Per-user code indexes: structure-aware chunks, embeddings and a code-aware BM25, saved to disk."""
+import hashlib
 import json
 import re
 import shutil
 import threading
 import time
+import uuid
 from pathlib import Path
 
 import numpy as np
@@ -31,7 +33,10 @@ def _dir(repo_id: str) -> Path:
 
 
 def repo_id(owner: str, repo: str, ref: str | None) -> str:
-    return re.sub(r"[^a-z0-9_.-]+", "-", f"{owner}-{repo}-{ref or 'default'}".lower())[:120].strip("-.")
+    """Readable slug plus a hash of the exact owner/repo@ref, so `feature/x` and `feature-x` get different indexes."""
+    key = f"{owner}/{repo}@{ref or ''}".lower()
+    slug = re.sub(r"[^a-z0-9_.-]+", "-", f"{owner}-{repo}-{ref or 'default'}".lower())[:100].strip("-.")
+    return f"{slug}-{hashlib.sha1(key.encode()).hexdigest()[:8]}"
 
 
 def _embed_text(c: dict) -> str:
@@ -57,8 +62,7 @@ def build(files: dict[str, str], structured: bool = True, progress=None) -> dict
 
 def save(rid: str, meta: dict, idx: dict) -> dict:
     d = _dir(rid)
-    tmp = d.with_name(d.name + ".tmp")
-    shutil.rmtree(tmp, ignore_errors=True)
+    tmp = d.with_name(f".{d.name}.{uuid.uuid4().hex}.tmp")  # leading dot: can't collide with a repo id
     tmp.mkdir(parents=True)
     langs: dict[str, int] = {}
     for c in idx["chunks"]:
@@ -93,7 +97,8 @@ def load(rid: str) -> dict:
 
 def list_repos() -> list[dict]:
     root = _root()
-    metas = [json.loads((p / "meta.json").read_text()) for p in root.iterdir() if (p / "meta.json").exists()] if root.exists() else []
+    metas = [json.loads((p / "meta.json").read_text()) for p in root.iterdir()
+             if not p.name.startswith(".") and (p / "meta.json").exists()] if root.exists() else []
     return sorted(metas, key=lambda m: -m["indexed_at"])
 
 
@@ -133,7 +138,15 @@ def symbols(idx: dict, name: str, limit: int = 50) -> dict:
     if not re.fullmatch(r"[A-Za-z_][\w.]{0,100}", name):
         raise ValueError("Give an identifier such as get_store or ChromaStore.search")
     last = name.rsplit(".", 1)[-1]
-    defs = [_hit(c, 1) for c in idx["chunks"] if c["symbol"] == name or c["symbol"].rsplit(".", 1)[-1] == last]
+    defs = []
+    for c in idx["chunks"]:
+        if c["symbol"] == name or "." not in name and c["symbol"].rsplit(".", 1)[-1] == last:
+            defs.append(_hit(c, 1))
+        for m, s, e in c.get("methods", []):  # methods of classes small enough to stay one chunk
+            if name in (f"{c['symbol']}.{m}", m):
+                lines = idx["files"][c["path"]].splitlines()
+                defs.append(_hit({**c, "symbol": f"{c['symbol']}.{m}", "kind": "method", "start": s, "end": e,
+                                  "text": "\n".join(lines[s - 1:e])}, 1))
     pat = re.compile(rf"\b{re.escape(last)}\b")
     refs = []
     for path, text in sorted(idx["files"].items()):
