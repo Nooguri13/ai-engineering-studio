@@ -1,4 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
+pdfplumber==0.11.11
+pypdfium2==5.15.2
+rapidocr-onnxruntime==1.4.4
 torch==2.15.0
 accelerate==1.16.0
 av==19.0.2
@@ -36,3 +39,4 @@ supabase==2.34.1
 tiktoken==0.14.0
 transformers==5.26.0
 uvicorn==0.55.0
+wordninja==2.0.0

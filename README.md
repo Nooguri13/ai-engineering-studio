@@ -24,12 +24,15 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
 | Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
+| Distillation | A teacher LLM writes labelled support tickets; length, duplicate, test-leak and label-agreement filters; a 135M student is LoRA-trained on them and scored next to the teacher on 48 real tickets | Knowledge distillation, synthetic data, decontamination, teacher/student |
+| Preference Tuning | Align SmolLM2-135M with DPO, IPO or hinge loss on chosen/rejected answer pairs; reward margin, before/after answers on held-out prompts | RLHF, DPO, reference model / KL, preference data |
 | LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
 | Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
 | Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
+| Document AI | Parses digital PDFs, scanned PDFs and images into titles, headings, paragraphs, lists, captions, tables and "Label: value" fields with page previews and layout boxes; CPU OCR with RapidOCR; benchmark against plain text extraction; section-aware chunks into the knowledge base | Layout analysis, reading order, OCR, table extraction, key-value extraction, document chunking |
 | Multi-agent + MCP | LangGraph planner, researcher, writer and critic with a revision loop; the Studio's tools served over MCP (Streamable HTTP at `/api/mcp` and stdio) | Multi-agent orchestration, reflection, Model Context Protocol |
 | Structured Outputs | JSON-schema playground (editable schema, lenient parsing, validation errors by path), retry-with-errors loop, native strict mode / JSON mode, constrained decoding on the local model, typed function calling with a tool trace, and a benchmark across strategies | JSON Schema, structured generation, tool calling, argument validation, field accuracy |
 
@@ -138,8 +141,9 @@ Backend tests cover every module: RAG, advanced retrieval, GraphRAG, Text-to-SQL
 9. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
 10. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
 11. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
-12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers.
+12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers. Then let a bigger model write the training data in Distillation. Then align the model with preferences instead of target answers in Preference Tuning.
 13. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
 14. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
-15. **Structured outputs**: on the Structured Outputs page, run the invoice preset with `prompt`, `retry` and `constrained`, then read `backend/app/structured/constrained.py` to see how a decoder that only offers schema-legal tokens makes even a 0.5B model's JSON always valid.
-16. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
+15. **Document AI**: on the Document AI page, open `northwind_q3_report.pdf` and compare Plain text vs layout: plain extraction interleaves the two columns. Open the scanned copy to see OCR, then run the parser benchmark. The parser is `backend/app/docai/layout.py`; the samples are generated by `backend/scripts/make_docai_samples.py`.
+16. **Structured outputs**: on the Structured Outputs page, run the invoice preset with `prompt`, `retry` and `constrained`, then read `backend/app/structured/constrained.py` to see how a decoder that only offers schema-legal tokens makes even a 0.5B model's JSON always valid.
+17. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
