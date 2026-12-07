@@ -105,9 +105,10 @@ def rule_based_sql(question: str) -> str:
 
 
 def _rank(q: str) -> tuple[int | None, bool]:
-    top = re.search(r"\b(?:top|best|biggest|largest)\s+(\d+)", q)
-    bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
-    return (int((top or bottom).group(1)) if (top or bottom) else None), bool(bottom)
+    top = re.search(r"\b(?:top|best|biggest|largest)(?:\s+(\d+))?\b", q)
+    bottom = re.search(r"\b(?:bottom|worst|lowest)(?:\s+(\d+))?\b", q)
+    m = top or bottom
+    return (int(m.group(1) or 10) if m else None), bool(bottom)
 
 
 def _customers_only(q: str, dims: list[tuple[str, str]]) -> str:
