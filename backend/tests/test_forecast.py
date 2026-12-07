@@ -95,3 +95,18 @@ def test_weekday_only_upload_gradual_growth_has_no_shift():
             vals[i] = vals[i - 1]
     res = ts.detect_anomalies([x.isoformat() for x in d], vals, imputed=gap)
     assert res["level_shifts"] == []
+
+
+def test_spikes_around_gap_do_not_combine_into_shift():
+    import numpy as np
+    from datetime import date, timedelta
+    n = 140
+    d = [(date(2025, 1, 6) + timedelta(days=i)).isoformat() for i in range(n)]
+    rng = np.random.default_rng(1)
+    vals = (100 + rng.normal(0, 1, n)).tolist()
+    gap = [False] * n
+    vals[69] += 6
+    for i in range(70, 80):
+        vals[i], gap[i] = vals[69], True
+    vals[80] += 6
+    assert ts.detect_anomalies(d, vals, imputed=gap)["level_shifts"] == []
