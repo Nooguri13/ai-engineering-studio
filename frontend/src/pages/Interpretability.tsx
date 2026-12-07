@@ -63,7 +63,7 @@ function AttentionTab({ model }: { model: string }) {
 
   async function load(l = layer) {
     setBusy(true); setError(null)
-    try { setAtt(await api.post<Att>('/interp/attention', { text, model, layer: l })); setLayer(l) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+    try { const r = await api.post<Att>('/interp/attention', { text, model, layer: l }); if (r.tokens.join('') !== att?.tokens.join('')) setFocus(null); setAtt(r); setLayer(l) } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
   }
   async function induction() {
     setBusy(true); setError(null)
@@ -75,7 +75,7 @@ function AttentionTab({ model }: { model: string }) {
   }
 
   const m = att ? (head === 'mean' ? att.mean : att.attention[head]) : null
-  const q = focus ?? (att ? att.tokens.length - 1 : 0)
+  const q = att ? (focus !== null && focus < att.tokens.length ? focus : att.tokens.length - 1) : 0
   const mapData = att ? (stat === 'induction' ? ind?.score : att.stats[stat]) : null
   return (
     <div className="space-y-4">
