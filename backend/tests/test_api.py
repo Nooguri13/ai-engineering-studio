@@ -81,3 +81,45 @@ def test_prompt_lab():
     assert {s["id"] for s in strategies} >= {"zero-shot", "few-shot", "chain-of-thought"}
     r = client.post("/api/llm/prompt", json={"strategy": "few-shot", "input": "great!"}).json()
     assert r["rendered_messages"][-1]["content"].endswith("Text: great!\nSentiment:")
+
+
+def test_review_edge_cases():
+    from app.agent.router import _safe_eval
+    assert _safe_eval("2000000**2") == 4 * 10**12
+    assert _safe_eval("10**-40") == 1e-40
+    with pytest.raises(ValueError):
+        _safe_eval("0.001**-40")
+    with pytest.raises(ValueError):
+        _safe_eval("10**31")
+    r = client.post("/api/ml/classify/predict", json={"name": "bad name", "texts": ["hi"]})
+    assert r.status_code == 400
+    r = client.post("/api/llm/compare", json={"prompt": "hi", "models": ["echo:extractive"] * 7})
+    assert r.status_code != 422
+
+
+def test_serves_built_frontend(tmp_path, monkeypatch):
+    import importlib
+    import app.main
+    from app.config import get_settings
+    from fastapi.testclient import TestClient
+    (tmp_path / "index.html").write_text("<div id=root></div>")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        c = TestClient(importlib.reload(app.main).app)
+        assert "id=root" in c.get("/").text and c.get("/api/health").status_code == 200
+    finally:
+        monkeypatch.delenv("STATIC_DIR")
+        get_settings.cache_clear()
+        importlib.reload(app.main)
+
+
+def test_rejects_unconfigured_local_model(monkeypatch):
+    import pytest
+    from app.config import get_settings
+    from app.providers.llm import stream_chat
+    monkeypatch.setattr(get_settings(), "enable_local_llm", True)
+    with pytest.raises(ValueError, match="Unknown local model"):
+        list(stream_chat([{"role": "user", "content": "hi"}], "local:someone/huge-model"))
+    r = client.post("/api/llm/chat", json={"messages": [{"role": "user", "content": "hi"}], "model": "local:someone/huge-model"})
+    assert r.status_code == 400

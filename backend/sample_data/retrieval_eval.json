@@ -1,0 +1,16 @@
+[
+  {"question": "Which OpenAI TTS models and voices are available?", "expected_phrase": "tts-1-hd"},
+  {"question": "What does ZCR tell you about an audio signal?", "expected_phrase": "zero-crossing rate"},
+  {"question": "Which Postgres extension stores vectors?", "expected_phrase": "pgvector"},
+  {"question": "What is QLoRA?", "expected_phrase": "qlora"},
+  {"question": "How many standard deviations from the mean flag an outlier?", "expected_phrase": "3 standard deviations"},
+  {"question": "How do recommenders handle brand-new users with no history?", "expected_phrase": "cold-start"},
+  {"question": "How much does GPT-4o-mini cost per million input tokens?", "expected_phrase": "$0.15 per milli"},
+  {"question": "How many hours of audio was Whisper trained on?", "expected_phrase": "680,000 hours"},
+  {"question": "What are Vapi, Retell and LiveKit?", "expected_phrase": "vapi, retell"},
+  {"question": "How many dimensions does all-MiniLM-L6-v2 produce?", "expected_phrase": "384 dimensions"},
+  {"question": "Name some models whose weights you can download and run yourself.", "expected_phrase": "llama 3, mistral"},
+  {"question": "How can I make search results more precise than plain embeddings?", "expected_phrase": "cross-encoder"},
+  {"question": "What is AGI?", "expected_phrase": "artificial general intelligence"},
+  {"question": "How are likes and dislikes turned into a user profile?", "expected_phrase": "weighted average"}
+]

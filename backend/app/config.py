@@ -35,12 +35,20 @@ class Settings(BaseSettings):
     mongodb_uri: str | None = None
     mongodb_db: str = "ai_studio"
 
+    # Auth: off = single shared workspace; supabase = sign-in required, data private per user
+    auth_mode: str = "off"
+    supabase_anon_key: str | None = None  # public key the browser uses to sign in
+    supabase_jwt_secret: str | None = None  # only for projects still on the legacy HS256 JWT secret
+    auth_daily_model_calls: int = 200
+
     # RAG
     chunk_size: int = 800
     chunk_overlap: int = 120
     top_k: int = 4
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    static_dir: Path | None = None  # built frontend to serve from the API (single-container deploys)
 
 
 @lru_cache

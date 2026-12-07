@@ -10,16 +10,27 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | --- | --- | --- |
 | Dashboard | Calls, tokens, spend and latency for every AI call | Observability, cost tracking |
 | RAG Knowledge Base | Upload PDF/TXT/MD, chat with documents, see cited source chunks | Chunking (LangChain), embeddings, vector DB, retrieval, streaming (SSE), prompt templates |
+| Advanced RAG | Hybrid BM25 + vector search, Reciprocal Rank Fusion, cross-encoder reranking, MMR, query rewriting, multi-query and HyDE, with a per-step trace and a retriever benchmark | Sparse vs. dense retrieval, rank fusion, reranking, hit rate / MRR |
+| GraphRAG | Builds a knowledge graph from your documents (rule-based or LLM triple extraction), answers multi-hop questions by walking relations, and benchmarks against vector RAG | Knowledge graphs, entity linking, multi-hop reasoning, personalized PageRank, Louvain communities, global vs. local search |
 | Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
 | Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
+| Multimodal | Search images by text or by image, caption them, classify against any labels, and generate images from text | CLIP embeddings, image vector search, BLIP captioning, zero-shot image classification, diffusion (BK-SDM-Tiny / gpt-image-1-mini) |
+| Realtime Voice Agent | Talk to the agent over a WebSocket and interrupt it mid-sentence | Streaming PCM audio, voice activity detection, turn-taking, streaming LLM tokens, sentence-level TTS, barge-in, latency metrics |
+| Browser Extension | Chrome extension that saves, summarizes or answers questions about the page you are reading | Manifest V3, content extraction, map-reduce summarization, PII redaction, ingestion into the vector DB |
 | AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
+| Text-to-SQL | Answers English questions over a sample e-commerce SQLite database, charts the result, and benchmarks execution accuracy | Schema grounding, few-shot SQL, self-correction from errors, SQL sandboxing, semantic layer |
 | Model Arena | Same prompt to several models in parallel; compare answer, latency, tokens, cost | Multi-model, OpenAI vs. open source |
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
+| Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
+| LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
+| Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
+| Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
+| Multi-agent + MCP | LangGraph planner, researcher, writer and critic with a revision loop; the Studio's tools served over MCP (Streamable HTTP at `/api/mcp` and stdio) | Multi-agent orchestration, reflection, Model Context Protocol |
 
 ## Architecture
 
@@ -69,6 +80,17 @@ With Docker:
 docker compose up --build     # app at http://localhost:8080
 ```
 
+### Deploy a public demo (Hugging Face Spaces)
+
+The root `Dockerfile` builds one container that serves the API and the React app on port 7860, with the default local models baked in. A free CPU Space (2 vCPU, 16 GB RAM) runs it with no API keys.
+
+```bash
+pip install huggingface-hub
+HF_TOKEN=hf_xxx python scripts/deploy_space.py <your-hf-user>/ai-engineering-studio
+```
+
+To redeploy on every push to `main`, add an `HF_TOKEN` repository secret and an `HF_SPACE` repository variable (`<user>/<space>`); `.github/workflows/deploy-space.yml` then runs automatically. A public Space has no login, so all visitors share (and can delete) the same uploaded data, and you should only add an `OPENAI_API_KEY` Space secret if you accept that visitors can spend it. Uploaded data is wiped when the Space restarts.
+
 ## Configuration
 
 All settings live in `backend/.env` (see `backend/.env.example`).
@@ -80,6 +102,9 @@ All settings live in `backend/.env` (see `backend/.env.example`).
 | Local models | `LOCAL_CHAT_MODEL`, `LOCAL_EMBEDDING_MODEL`, `LOCAL_STT_MODEL`, `LOCAL_TTS_MODEL`, `ENABLE_LOCAL_LLM` |
 | Supabase pgvector | Run `supabase/schema.sql`, then set `VECTOR_STORE=supabase`, `SUPABASE_URL`, `SUPABASE_KEY` (service-role key; the table has row-level security on) |
 | MongoDB | `MONGODB_URI`, `MONGODB_DB` |
+| Supabase Auth (user accounts) | `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public key the browser signs in with), `AUTH_DAILY_MODEL_CALLS` (per-user daily cap, default 200). Only projects still on the legacy JWT secret need `SUPABASE_JWT_SECRET`. |
+
+With `AUTH_MODE=supabase`, every `/api` call needs a Supabase access token. Each user then has a private knowledge base (including web clips and the Advanced RAG keyword index), knowledge graph, image gallery, LoRA adapters and training jobs, LLMOps prompts, traces and cache, usage log, recommendation history and set of classifiers. Files go in `data/users/<user id>/`. The sample shop database, the forecasting samples and Model Optimization benchmark results are shared read-only demo data. The Chrome extension and MCP HTTP clients send the access token as a Bearer header (copy it from the Browser Extension page); the stdio MCP server uses the shared workspace. Sign-in supports email and password, magic links and GitHub. In the Supabase dashboard, enable the GitHub provider and add your site URL under Auth → URL Configuration. The backend verifies tokens itself, using the project's JWKS keys (or the legacy HS256 secret), so it doesn't call Supabase on each request.
 
 Changing the embedding model changes the vector dimension. Re-ingest documents after switching, and update `vector(384)` in `supabase/schema.sql` (OpenAI `text-embedding-3-small` is 1536).
 
@@ -97,15 +122,22 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests cover RAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover every module: RAG, advanced retrieval, GraphRAG, Text-to-SQL, forecasting, LLMOps, model optimization, multi-agent + MCP, auth, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
 1. **Embeddings and vector search**: Embedding Explorer, then the RAG search endpoint.
-2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`.
-3. **Prompt engineering**: compare strategies in Prompt Lab.
-4. **Model selection and cost**: Model Arena and Cost Calculator.
-5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
-6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
+2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`. Then open Advanced RAG and run the benchmark to see why hybrid search beats vector or keyword search alone (`backend/app/rag/advanced.py`).
+3. **GraphRAG**: load the Nimbus Labs samples on the GraphRAG page and run the benchmark to see where vector search fails on multi-hop questions (`backend/app/graph/kg.py`).
+4. **Prompt engineering**: compare strategies in Prompt Lab.
+5. **Model selection and cost**: Model Arena and Cost Calculator.
+6. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection. Then Forecasting: compare models with a backtest before trusting one, and alert on residuals rather than raw values.
+7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline), then Realtime Voice Agent and `backend/app/audio/realtime.py` (VAD, streaming, barge-in).
+8. **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
+9. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
+10. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
+11. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
+12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers.
+13. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
+14. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
+15. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.

@@ -63,6 +63,8 @@ def predict(req: PredictReq):
         return {"predictions": classifier.predict(req.name, req.texts)}
     except FileNotFoundError as e:
         raise HTTPException(404, str(e)) from e
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
 
 
 @router.get("/classify/models")
