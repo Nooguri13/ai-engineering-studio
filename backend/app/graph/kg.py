@@ -199,6 +199,9 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     with _lock:
         _graphs[user_scope()], _embs[user_scope()] = g, dict(zip(names, emb))
         _save(g)
+    # a document deleted while this build was reading the chunks must not come back through it
+    for doc_id in set(g.graph["doc_ids"]) - {d["doc_id"] for d in get_vector_store().documents()}:
+        remove_doc(doc_id)
     return {**stats(), "extractor": extractor, "chunks": len(chunks), "triples": len(triples),
             "build_ms": round((time.perf_counter() - start) * 1000, 1), "cost_usd": round(cost, 6)}
 
