@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field, field_validator
 from app.evals.guardrails import detect_pii, redact
 from app.providers.embeddings import embed_texts
 from app.providers.llm import chat
+from app.graph import kg
 from app.rag.ingest import ingest_text
 from app.rag.vectorstore import get_vector_store
 
@@ -108,6 +109,7 @@ def _save(kind: str, title: str, url: str, text: str, redact_pii: bool = True) -
             for d in store.documents():
                 if d["doc_id"] != out["doc_id"] and d["source"].endswith(f"<{url}>") and _kind(d["source"]) == kind:
                     store.delete_doc(d["doc_id"])
+                    kg.remove_doc(d["doc_id"])
                     replaced += 1
     return {**out, "kind": kind, "replaced": replaced, "redactions": len(entities), "truncated": truncated}
 
