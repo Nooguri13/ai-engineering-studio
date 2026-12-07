@@ -10,6 +10,7 @@ import io
 import itertools
 import re
 import statistics
+import threading
 import time
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -21,6 +22,8 @@ OCR_SCALE = 2.0          # render scanned pages at 144 dpi for OCR
 VIEW_SCALE = 1.5         # page preview resolution
 MARGIN = 0.06            # top/bottom share of the page treated as running header/footer
 MIN_TEXT_CHARS = 25      # fewer extractable characters than this means the page is a scan
+MAX_PIXELS = 16_000_000  # a rendered page never exceeds this, however large its declared size
+PDFIUM = threading.Lock()  # PDFium is not thread-safe, even across separate documents
 
 
 @dataclass
@@ -331,9 +334,13 @@ def _block(kind: str, *segs: Seg) -> dict:
 # ---------- documents ----------
 
 def render(page_or_img, scale: float) -> Image.Image:
+    """Rasterize a PDFium page at `scale`, shrunk if needed so a tiny PDF with huge pages can't exhaust memory."""
     if isinstance(page_or_img, Image.Image):
         return page_or_img
-    return page_or_img.render(scale=scale).to_pil().convert("RGB")
+    with PDFIUM:
+        w, h = page_or_img.get_size()
+        scale = min(scale, (MAX_PIXELS / max(w * h, 1)) ** 0.5)
+        return page_or_img.render(scale=scale).to_pil().convert("RGB")
 
 
 def analyze_pdf(data: bytes, ocr: str = "auto", max_pages: int = 20, on_page=None) -> tuple[list[PageResult], list[Image.Image]]:
@@ -342,7 +349,17 @@ def analyze_pdf(data: bytes, ocr: str = "auto", max_pages: int = 20, on_page=Non
     import pypdfium2 as pdfium
 
     pages, previews = [], []
-    rendered = pdfium.PdfDocument(data)
+    with PDFIUM:
+        rendered = pdfium.PdfDocument(data)
+    try:
+        _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, previews)
+    finally:
+        with PDFIUM:
+            rendered.close()
+    return pages, previews
+
+
+def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, previews) -> None:
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         if len(pdf.pages) > max_pages:
             raise ValueError(f"The PDF has {len(pdf.pages)} pages; the limit is {max_pages}")
@@ -352,16 +369,18 @@ def analyze_pdf(data: bytes, ocr: str = "auto", max_pages: int = 20, on_page=Non
             segs, tables = _pdf_segments(page)
             chars = sum(len(s.text) for s in segs) + sum(len(c) for tb in tables for r in tb.rows for c in r)
             method, conf = "text layer", None
+            with PDFIUM:
+                pdfium_page = rendered[i]
             if ocr == "always" or (ocr == "auto" and chars < MIN_TEXT_CHARS):
-                segs, tables, conf = ocr_segments(render(rendered[i], OCR_SCALE), OCR_SCALE)
+                img = render(pdfium_page, OCR_SCALE)
+                segs, tables, conf = ocr_segments(img, img.width / w)  # the render may be capped below OCR_SCALE
                 method = "ocr"
             pr = PageResult(i + 1, w, h, method, build_blocks(segs, tables, w, h, i == 0, method == "ocr"), key_values(segs), conf)
             pr.ms = int((time.perf_counter() - t) * 1000)
             pages.append(pr)
-            previews.append(render(rendered[i], VIEW_SCALE))
+            previews.append(render(pdfium_page, VIEW_SCALE))
             if on_page:
                 on_page(i + 1, len(pdf.pages))
-    return pages, previews
 
 
 def analyze_image(data: bytes, max_side: int = 2400) -> tuple[list[PageResult], list[Image.Image]]:
