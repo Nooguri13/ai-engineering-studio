@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.core.auth import AuthError, AuthMiddleware, QuotaExceeded
-from app.routers import (agents, audio, auth, clipper, evals, finetune, forecast, graph, llm, llmops, ml, optimize, rag,
+from app.routers import (agents, audio, auth, clipper, docai, evals, finetune, forecast, graph, llm, llmops, ml, optimize, rag,
                          rag_advanced, sql, system, vision, voice)
 
 app = FastAPI(
@@ -17,7 +17,7 @@ app.add_middleware(AuthMiddleware)  # added first so CORS wraps it and 401s stil
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"], expose_headers=["X-TTS-Model", "X-TTS-Latency-Ms"])
 
-for r in (system, rag, llm, ml, audio, evals, finetune, vision, voice, clipper, rag_advanced, graph, sql, forecast, llmops, optimize, agents, auth):
+for r in (system, rag, llm, ml, audio, evals, finetune, vision, voice, clipper, rag_advanced, graph, sql, forecast, llmops, optimize, agents, docai, auth):
     app.include_router(r.router)
 
 if (static := get_settings().static_dir) and static.is_dir():
