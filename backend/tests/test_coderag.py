@@ -9,6 +9,7 @@ from app.coderag import ask, chunk, index, repo
 from app.main import app
 
 client = TestClient(app)
+RID = index.repo_id("acme", "shop", None)
 
 PY = '''import os
 
@@ -18,6 +19,11 @@ LIMIT = 3
 def get_user_by_id(uid):
     """Look a user up."""
     return {"id": uid}
+
+
+class Small:
+    def search(self, q):
+        return q
 
 
 class Cart:
@@ -75,31 +81,56 @@ def indexed(monkeypatch):
 
 def test_index_search_symbols_and_file(indexed):
     repos = client.get("/api/coderag/repos").json()["repos"]
-    assert repos[0]["id"] == "acme-shop-default" and repos[0]["files"] == 3
-    hits = client.post("/api/coderag/search", json={"repo": "acme-shop-default", "query": "get user by id", "mode": "bm25"}).json()["results"]
+    assert repos[0]["id"] == RID and repos[0]["files"] == 3
+    hits = client.post("/api/coderag/search", json={"repo": RID, "query": "get user by id", "mode": "bm25"}).json()["results"]
     assert hits[0]["symbol"] == "get_user_by_id"
-    hy = client.post("/api/coderag/search", json={"repo": "acme-shop-default", "query": "cart price"}).json()["results"]
+    hy = client.post("/api/coderag/search", json={"repo": RID, "query": "cart price"}).json()["results"]
     assert hy and "ranks" in hy[0]
-    s = client.get("/api/coderag/symbols", params={"repo": "acme-shop-default", "name": "priceOf"}).json()
+    m = client.get("/api/coderag/symbols", params={"repo": RID, "name": "Small.search"}).json()["definitions"]
+    assert [(d["symbol"], d["text"].split("\n")[0].strip()) for d in m] == [("Small.search", "def search(self, q):")]
+    s = client.get("/api/coderag/symbols", params={"repo": RID, "name": "priceOf"}).json()
     assert s["definitions"][0]["path"] == "web/cart.ts"
-    f = client.get("/api/coderag/file", params={"repo": "acme-shop-default", "path": "shop/cart.py"}).json()
+    f = client.get("/api/coderag/file", params={"repo": RID, "path": "shop/cart.py"}).json()
     assert f["text"] == PY and f["chunks"]
-    assert client.get("/api/coderag/file", params={"repo": "acme-shop-default", "path": "../x"}).status_code == 404
+    assert client.get("/api/coderag/file", params={"repo": RID, "path": "../x"}).status_code == 404
     assert client.get("/api/coderag/file", params={"repo": "../etc", "path": "x"}).status_code == 404
-    assert client.delete("/api/coderag/repos/acme-shop-default").status_code == 200
-    assert client.post("/api/coderag/search", json={"repo": "acme-shop-default", "query": "x"}).status_code == 404
+    assert client.delete(f"/api/coderag/repos/{RID}").status_code == 200
+    assert client.post("/api/coderag/search", json={"repo": RID, "query": "x"}).status_code == 404
 
 
 def test_ask_extractive_and_citation_check(indexed):
-    body = client.post("/api/coderag/ask", json={"repo": "acme-shop-default", "query": "where is get_user_by_id?", "model": "echo:extractive"}).text
+    body = client.post("/api/coderag/ask", json={"repo": RID, "query": "where is get_user_by_id?", "model": "echo:extractive"}).text
     events = {e.split("\n")[0][7:]: json.loads(e.split("\n")[1][6:]) for e in body.strip().split("\n\n")}
     assert events["citations"] and all(c["retrieved"] and c["exists"] for c in events["citations"])
     hits = [{"path": "a.py", "start": 10, "end": 20}]
     cs = ask.check_citations("See [a.py:12-14] and [a.py:50] and [b.py:1].", hits, {"a.py": "x\n" * 60})
     assert [(c["retrieved"], c["exists"]) for c in cs] == [(True, True), (False, True), (False, False)]
+    assert ask.check_citations("[a.py:15-99]", hits, {"a.py": "x\n" * 60})[0]["retrieved"] is False
+
+
+def test_studio_files_use_checkout_paths():
+    files = repo.studio_files()
+    assert "backend/app/coderag/repo.py" in files and all(p.startswith("backend/app/") for p in files)
+
+
+def test_private_repo_refused_when_signed_in(monkeypatch):
+    class R:
+        status_code = 200
+        def raise_for_status(self): pass
+        def json(self): return {"private": True}
+    class C:
+        def get(self, *a, **kw): return R()
+    monkeypatch.setenv("GITHUB_TOKEN", "t")
+    monkeypatch.setattr(repo, "auth_enabled", lambda: True)
+    with pytest.raises(ValueError, match="Private"):
+        repo._check_public(C(), "a", "b")
+    monkeypatch.setattr(repo, "auth_enabled", lambda: False)
+    repo._check_public(C(), "a", "b")
 
 
 def test_rank_dedupes_files():
     hits = [{"path": "a"}, {"path": "a"}, {"path": "b"}]
     assert ask._rank(hits, ["b"]) == 2 and ask._rank(hits, ["c"]) is None
-    assert index.repo_id("Acme", "Shop.js", "feature/x") == "acme-shop.js-feature-x"
+    assert index.repo_id("Acme", "Shop.js", "feature/x").startswith("acme-shop.js-feature-x-")
+    assert index.repo_id("a", "b", "feature/x") != index.repo_id("a", "b", "feature-x")
+    assert index.repo_id("a", "b", "x.tmp") != index.repo_id("a", "b", "x")
