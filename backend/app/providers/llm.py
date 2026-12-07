@@ -152,36 +152,23 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
         start = time.perf_counter()
         out: list[str] = []
 
-    if provider in ("openai", "oss"):
-        client = _openai_client(provider)
-        stream = client.chat.completions.create(model=name, messages=messages, temperature=temperature,
-                                                max_tokens=max_tokens, stream=True)
-        for chunk in stream:
-            if stop_event is not None and stop_event.is_set():
-                stream.close()
-                break
-            if chunk.choices and chunk.choices[0].delta.content:
-                out.append(chunk.choices[0].delta.content)
-                yield out[-1]
-    elif provider == "local":
-        if not s.enable_local_llm:
-            raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
-        for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens, stop_event):
-        if name and name != s.local_chat_model:  # never download arbitrary Hub models on request
-            raise ValueError(f"Unknown local model '{name}'; set LOCAL_CHAT_MODEL to use it")
-            if piece:
         if provider in ("openai", "oss"):
             client = _openai_client(provider)
             stream = client.chat.completions.create(model=name, messages=messages, temperature=temperature,
                                                     max_tokens=max_tokens, stream=True)
             for chunk in stream:
+                if stop_event is not None and stop_event.is_set():
+                    stream.close()
+                    break
                 if chunk.choices and chunk.choices[0].delta.content:
                     out.append(chunk.choices[0].delta.content)
                     yield out[-1]
         elif provider == "local":
             if not s.enable_local_llm:
                 raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
-            for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens):
+            if name and name != s.local_chat_model:  # never download arbitrary Hub models on request
+                raise ValueError(f"Unknown local model '{name}'; set LOCAL_CHAT_MODEL to use it")
+            for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens, stop_event):
                 if piece:
                     out.append(piece)
                     yield piece

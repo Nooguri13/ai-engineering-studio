@@ -122,31 +122,22 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests cover RAG, advanced retrieval, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
-Backend tests cover RAG, GraphRAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
-Backend tests cover RAG, Text-to-SQL, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover every module: RAG, advanced retrieval, GraphRAG, Text-to-SQL, forecasting, LLMOps, model optimization, multi-agent + MCP, auth, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
 1. **Embeddings and vector search**: Embedding Explorer, then the RAG search endpoint.
 2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`. Then open Advanced RAG and run the benchmark to see why hybrid search beats vector or keyword search alone (`backend/app/rag/advanced.py`).
-3. **Prompt engineering**: compare strategies in Prompt Lab.
-4. **Model selection and cost**: Model Arena and Cost Calculator.
-5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection. Then Forecasting: compare models with a backtest before trusting one, and alert on residuals rather than raw values.
-6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
-   Then **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
-6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline), then Realtime Voice Agent and `backend/app/audio/realtime.py` (VAD, streaming, barge-in).
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
-7. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
-8. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-9. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
 3. **GraphRAG**: load the Nimbus Labs samples on the GraphRAG page and run the benchmark to see where vector search fails on multi-hop questions (`backend/app/graph/kg.py`).
 4. **Prompt engineering**: compare strategies in Prompt Lab.
 5. **Model selection and cost**: Model Arena and Cost Calculator.
-6. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
-7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
-8. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
-8. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
-9. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
+6. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection. Then Forecasting: compare models with a backtest before trusting one, and alert on residuals rather than raw values.
+7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline), then Realtime Voice Agent and `backend/app/audio/realtime.py` (VAD, streaming, barge-in).
+8. **Multimodal**: CLIP image search and zero-shot labels, captioning, and text-to-image in `backend/app/multimodal/vision.py`.
+9. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
+10. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
+11. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
+12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers.
+13. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
+14. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
+15. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
