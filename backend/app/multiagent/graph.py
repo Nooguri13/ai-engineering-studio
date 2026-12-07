@@ -123,7 +123,7 @@ def researcher(state: State) -> State:
 
 
 def _evidence(obs: list[dict]) -> str:
-    return "\n\n".join(f"[{i + 1}] {o['tool']} -> {json.dumps(o['result'], default=str)[:1500]}" for i, o in enumerate(obs))
+    return "\n\n".join(f"[{i + 1}] {o['tool']} -> {json.dumps(o['result'], default=str)[:12000]}" for i, o in enumerate(obs))
 
 
 def extractive_answer(obs: list[dict]) -> str:
