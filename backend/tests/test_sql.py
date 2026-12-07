@@ -80,3 +80,12 @@ def test_customer_counts_include_non_purchasers():
     de = db.run_sql(agent.rule_based_sql("How many customers in Germany?"))["rows"][0][0]
     assert de == db.run_sql("SELECT COUNT(*) FROM customers WHERE country = 'Germany'")["rows"][0][0]
     assert "o.status" in agent.rule_based_sql("How many customers bought in 2025?")
+
+
+def test_rule_based_phrasing_edge_cases():
+    from app.sql.agent import rule_based_sql
+    assert "p.category = 'Laptops'" in rule_based_sql("How many customers ordered Laptops?")
+    assert "COUNT(DISTINCT o.id) AS orders" in rule_based_sql("Total orders for phones sold in 2025")
+    assert rule_based_sql("Bottom 2 countries by number of customers").endswith("ORDER BY 2 ASC LIMIT 2")
+    assert "revenue" in rule_based_sql("Total revenue generated in 2025")
+    assert "o.status AS status" in rule_based_sql("Number of orders by status including refunded")

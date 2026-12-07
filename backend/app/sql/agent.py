@@ -41,11 +41,11 @@ METRICS = [  # (keywords, alias, expression); first match wins, so specific phra
     (("average order value", "aov", "avg order value"), "avg_order_value", f"ROUND(SUM(i.quantity * i.unit_price) / COUNT(DISTINCT o.id), 2)"),
     (("units", "quantity", "items sold"), "units_sold", "SUM(i.quantity)"),
     (("how many customers", "number of customers", "customers count", "customer count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
-    (("how many orders", "number of orders", "order count"), "orders", "COUNT(DISTINCT o.id)"),
+    (("how many orders", "number of orders", "order count", "total orders"), "orders", "COUNT(DISTINCT o.id)"),
     (("revenue", "sales", "sold", "earn", "income", "money"), "revenue", REVENUE),
     (("orders",), "orders", "COUNT(DISTINCT o.id)"),
 ]
-UNSUPPORTED = ("refund", "share", "rate", "ratio", "percent", "%", "never", "without")
+UNSUPPORTED = r"\b(refund\w*|shares?|rates?|ratios?|percent\w*|never|without)\b|%"
 DIMENSIONS = [
     (("by month", "per month", "monthly", "each month", "trend", "over time"), "month", "strftime('%Y-%m', o.order_date)"),
     (("by year", "per year", "yearly", "each year"), "year", "strftime('%Y', o.order_date)"),
@@ -69,12 +69,16 @@ def rule_based_sql(question: str) -> str:
     q = question.lower()
     metric = next(((a, e) for kws, a, e in METRICS if any(k in q for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
-    if metric is None or any(w in q for w in UNSUPPORTED):
+    blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
+    if any(d[0] == "status" for d in dims):
+        blocked = [w for w in blocked if not w.startswith("refund")]
+    if metric is None or blocked:
         raise ValueError("The rule-based parser only understands totals of revenue, orders, customers, units and "
                          "average order value (no rates, shares or anti-joins). Pick an LLM to ask anything else.")
     if metric[0] == "customers":
         dims = [d for d in dims if d[0] != "customer"]
-        if all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|orders?|bought|purchas\w*|spent)\b", q):
+        if all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|order\w*|bought|buy\w*|purchas\w*|spent)\b", q) \
+                and not any(cat.lower() in q for cat in db.PRODUCTS):
             return _customers_only(q, dims)
     where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
     if m := re.search(r"\b(20\d\d)\b", q):
@@ -90,13 +94,17 @@ def rule_based_sql(question: str) -> str:
         return f"SELECT {metric[1]} AS {metric[0]} {FROM}{where_sql}"
     dim = dims[0]
     timeline = dim[0] in ("month", "year")
-    top = re.search(r"\b(?:top|best|biggest|largest)\s+(\d+)", q)
-    bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
-    limit = int((top or bottom).group(1)) if (top or bottom) else None
+    limit, bottom = _rank(q)
     order = "1" if timeline else f"2 {'ASC' if bottom else 'DESC'}"
     group = "c.id" if dim[0] == "customer" else "1"  # names aren't unique
     return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
             f"GROUP BY {group} ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
+
+
+def _rank(q: str) -> tuple[int | None, bool]:
+    top = re.search(r"\b(?:top|best|biggest|largest)\s+(\d+)", q)
+    bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
+    return (int((top or bottom).group(1)) if (top or bottom) else None), bool(bottom)
 
 
 def _customers_only(q: str, dims: list[tuple[str, str]]) -> str:
@@ -105,8 +113,9 @@ def _customers_only(q: str, dims: list[tuple[str, str]]) -> str:
     where_sql = f" WHERE {' AND '.join(where)}" if where else ""
     if not dims:
         return f"SELECT COUNT(*) AS customers FROM customers c{where_sql}"
+    limit, bottom = _rank(q)
     return (f"SELECT {dims[0][1]} AS {dims[0][0]}, COUNT(*) AS customers FROM customers c{where_sql} "
-            "GROUP BY 1 ORDER BY 2 DESC")
+            f"GROUP BY 1 ORDER BY 2 {'ASC' if bottom else 'DESC'}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
 
 
 def extract_sql(text: str) -> str:
