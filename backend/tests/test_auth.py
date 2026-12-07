@@ -136,3 +136,9 @@ def test_streaming_chat_sees_signed_in_user(client):
     r = client.post("/api/rag/chat", json={"question": "what is rag?", "model": "echo:extractive"},
                     headers=hdr("gina"))
     assert "event: error" not in r.text and "event: done" in r.text
+
+
+def test_speech_counts_against_quota(client):
+    get_settings().auth_daily_model_calls = 0
+    r = client.post("/api/audio/speak", json={"text": "hello"}, headers=hdr("hank"))
+    assert r.status_code == 429

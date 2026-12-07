@@ -6,6 +6,7 @@ from functools import lru_cache
 import numpy as np
 
 from app.config import get_settings
+from app.core.auth import metered
 from app.core.costs import count_tokens, estimate_cost
 from app.core.storage import log_usage
 
@@ -34,6 +35,7 @@ class OpenAIEmbedder:
         self.name = model_name
         self.client = OpenAI(api_key=api_key)
 
+    @metered
     def embed(self, texts: list[str]) -> np.ndarray:
         start = time.perf_counter()
         resp = self.client.embeddings.create(model=self.name, input=texts)

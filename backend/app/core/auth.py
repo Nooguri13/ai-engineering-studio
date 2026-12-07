@@ -9,7 +9,7 @@ import time
 from collections import defaultdict
 from contextlib import contextmanager
 from contextvars import ContextVar
-from functools import lru_cache
+from functools import lru_cache, wraps
 
 import jwt
 from starlette.responses import JSONResponse
@@ -141,3 +141,12 @@ def quota_slot():
             _inflight[uid] -= 1
             if not _inflight[uid]:
                 del _inflight[uid]
+
+
+def metered(fn):
+    """Count a provider/CPU-heavy call (speech, paid embeddings) against the caller's daily quota."""
+    @wraps(fn)
+    def run(*args, **kwargs):
+        with quota_slot():
+            return fn(*args, **kwargs)
+    return run
