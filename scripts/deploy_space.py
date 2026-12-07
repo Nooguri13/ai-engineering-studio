@@ -13,7 +13,8 @@ from huggingface_hub import HfApi
 ROOT = Path(__file__).resolve().parent.parent
 FILES = ["Dockerfile", ".dockerignore", "scripts/preload_models.py", "backend/requirements.txt",
          "backend/app/**", "backend/sample_data/**", "frontend/**"]
-IGNORE = ["**/node_modules/**", "**/dist/**", "**/__pycache__/**", "**/.venv/**", "**/.env", "backend/data/**"]
+IGNORE = ["**/node_modules/**", "**/dist/**", "**/__pycache__/**", "**/.venv/**", "**/.env", "**/.env.*",
+          "backend/data/**"]
 CARD = """---
 title: AI Engineering Studio
 emoji: 🧠

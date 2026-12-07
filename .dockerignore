@@ -6,3 +6,4 @@
 backend/data
 **/.env
 .git
+**/.env.*
