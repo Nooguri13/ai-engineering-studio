@@ -378,7 +378,7 @@ def local_scorer(messages: list[dict], feature: str):
                 scorer = HFScorer(lm.tok, lm.model, prompt)
                 yield scorer
         finally:  # log the work even when decoding fails midway, so it still counts toward the daily quota
-            if scorer is not None:
+            if scorer is not None and scorer.tokens:  # a schema rejected before inference costs nothing
                 n_in = len(lm.tok(prompt).input_ids)  # the prompt; repeated prefix passes are in scorer.tokens
                 latency = (time.perf_counter() - start) * 1000
                 scorer.usage = {"model": f"local:{s.local_chat_model}", "provider": "local", "input_tokens": n_in,
