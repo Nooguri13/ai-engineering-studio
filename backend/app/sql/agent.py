@@ -82,8 +82,8 @@ def rule_based_sql(question: str) -> str:
         status = None
     elif status:
         dims = [d for d in dims if d[0] != "status"]
-    blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
-    if status or excluded or any(d[0] == "status" for d in dims):
+    blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, named)]  # an excluded status is a filter, not a topic
+    if status or any(d[0] == "status" for d in dims):
         blocked = [w for w in blocked if not w.startswith("refund")]
     if metric is None or blocked:
         raise ValueError("The rule-based parser only understands totals of revenue, orders, customers, units and "

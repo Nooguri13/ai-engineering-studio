@@ -147,3 +147,11 @@ def test_comma_after_exclusion_is_not_a_status_list():
     from app.sql.agent import rule_based_sql
     sql = rule_based_sql("Excluding cancelled, completed orders by month")
     assert "o.status = 'completed'" in sql
+
+
+def test_refund_topic_with_unrelated_exclusion_is_rejected():
+    import pytest
+    from app.sql.agent import rule_based_sql
+    with pytest.raises(ValueError):
+        rule_based_sql("Count orders with refunds excluding cancelled orders")
+    assert "NOT IN ('refunded')" in rule_based_sql("Count orders excluding refunded orders")
