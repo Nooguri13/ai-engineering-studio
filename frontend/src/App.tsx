@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Microscope,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -30,6 +30,7 @@ import GraphRAG from './pages/GraphRAG'
 import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
+import Interpretability from './pages/Interpretability'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -51,6 +52,7 @@ const PAGES = [
   { id: 'finetune', label: 'Fine-tuning Lab', icon: SlidersHorizontal, el: FineTuning, group: 'LLM Engineering' },
   { id: 'llmops', label: 'LLMOps', icon: Activity, el: LLMOps, group: 'LLM Engineering' },
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
+  { id: 'interp', label: 'Interpretability', icon: Microscope, el: Interpretability, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },
