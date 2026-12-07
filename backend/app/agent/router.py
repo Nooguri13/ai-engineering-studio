@@ -4,6 +4,7 @@ This mirrors how production agents work (tool selection -> execution -> synthesi
 running on small local models that can't do reliable function calling.
 """
 import ast
+import math
 import re
 import operator
 
@@ -32,7 +33,7 @@ def _safe_eval(expr: str) -> float:
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _ops:
             left, right = ev(n.left), ev(n.right)
-            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or abs(left) > 1e6):
+            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or (abs(left) > 1 and abs(right) * math.log10(abs(left)) > 30)):
                 raise ValueError("exponent too large")
             result = _ops[type(n.op)](left, right)
             if isinstance(result, int) and abs(result) > 10**30:
