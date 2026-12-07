@@ -3,7 +3,7 @@ import shutil
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from app.finetune import lora
+from app.finetune import dpo, lora
 
 router = APIRouter(prefix="/api/finetune", tags=["Fine-tuning (LoRA)"])
 
@@ -46,6 +46,32 @@ class JobReq(BaseModel):
         return v
 
 
+class Pair(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    chosen: str = Field(min_length=1, max_length=2000)
+    rejected: str = Field(min_length=1, max_length=2000)
+
+
+class PreferenceJobReq(JobReq):
+    examples: None = None
+    pairs: list[Pair] | None = Field(None, description="Custom preference pairs; omit to use the concise-answers sample")
+    loss: str = Field("dpo", pattern="^(dpo|ipo|hinge)$")
+    beta: float = Field(0.1, gt=0, le=5)
+    learning_rate: float = Field(5e-4, gt=0, le=1e-2)
+    epochs: int = Field(3, ge=1, le=10)
+    batch_size: int = Field(4, ge=1, le=8)
+    max_len: int = Field(160, ge=32, le=256)
+
+    @field_validator("pairs")
+    @classmethod
+    def enough_pairs(cls, v):
+        if v is not None and not 5 <= len(v) <= 1000:
+            raise ValueError("Provide between 5 and 1000 pairs")
+        if v is not None and len({p.prompt for p in v}) < 2:
+            raise ValueError("Use at least 2 different prompts, so one can be held out for evaluation")
+        return v
+
+
 class CompareReq(BaseModel):
     adapter: str
     prompt: str
@@ -64,8 +90,7 @@ def sample_dataset():
 
 @router.post("/jobs")
 def create_job(req: JobReq):
-    if (lora.adapters_dir() / req.name / "studio_meta.json").exists():
-        raise HTTPException(409, f"Adapter '{req.name}' already exists; pick another name or delete it first")
+    _check_free(req.name)
     examples = [e.model_dump() for e in req.examples] if req.examples else lora.ticket_dataset()
     params = req.model_dump(exclude={"name", "base_model", "examples"})
     try:
@@ -73,6 +98,28 @@ def create_job(req: JobReq):
     except RuntimeError as e:
         raise HTTPException(409, str(e)) from e
     return job.public()
+
+
+@router.get("/preference/sample-dataset")
+def preference_sample():
+    return {**dpo.sample_pairs(), "losses": dpo.LOSSES}
+
+
+@router.post("/preference/jobs")
+def create_preference_job(req: PreferenceJobReq):
+    _check_free(req.name)
+    pairs = [x.model_dump() for x in req.pairs] if req.pairs else dpo.sample_pairs()["pairs"]
+    params = req.model_dump(exclude={"name", "base_model", "examples", "pairs"})
+    try:
+        job = dpo.start_job(req.name, req.base_model, pairs, params)
+    except RuntimeError as e:
+        raise HTTPException(409, str(e)) from e
+    return job.public()
+
+
+def _check_free(name: str) -> None:
+    if (lora.adapters_dir() / name / "studio_meta.json").exists():
+        raise HTTPException(409, f"Adapter '{name}' already exists; pick another name or delete it first")
 
 
 @router.get("/jobs")
