@@ -67,6 +67,8 @@ class PreferenceJobReq(JobReq):
     def enough_pairs(cls, v):
         if v is not None and not 5 <= len(v) <= 1000:
             raise ValueError("Provide between 5 and 1000 pairs")
+        if v is not None and len({p.prompt for p in v}) < 2:
+            raise ValueError("Use at least 2 different prompts, so one can be held out for evaluation")
         return v
 
 
