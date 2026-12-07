@@ -91,10 +91,16 @@ class SupabaseStore:
     def all_chunks(self) -> list[dict]:
         import json
 
-        res = self.client.table("documents").select("id,content,metadata,embedding").execute()
+        rows, page = [], 1000
+        while True:
+            res = (self.client.table("documents").select("id,content,metadata,embedding").order("id")
+                   .range(len(rows), len(rows) + page - 1).execute())
+            rows += res.data
+            if len(res.data) < page:
+                break
         return [{"id": r["id"], "text": r["content"], "metadata": r["metadata"],
                  "embedding": json.loads(r["embedding"]) if isinstance(r["embedding"], str) else r["embedding"]}
-                for r in res.data]
+                for r in rows]
 
     def delete_doc(self, doc_id: str) -> None:
         self.client.table("documents").delete().eq("metadata->>doc_id", doc_id).execute()
