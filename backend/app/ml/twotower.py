@@ -278,8 +278,9 @@ def run_job(name: str, epochs: int, dim: int) -> None:
         _models[(uid, name)] = model
         result = {"dataset": name, "epochs": epochs, "dim": dim, "train_seconds": round(train_s, 1), "rows": rows,
                   "curve": job["curve"], "stats": {k: d[k] for k in ("n_users", "n_items", "n_ratings", "n_positive")},
-                  "params": sum(p.numel() for p in model.parameters())}
+                  "params": sum(p.numel() for p in model.parameters()), "feature_dim": int(d["features"].shape[1])}
         torch.save(model.state_dict(), user_data_dir() / f"twotower-{name}.pt")
+        (user_data_dir() / f"twotower-{name}.json").write_text(json.dumps({"result": result}))
         (user_data_dir() / "twotower.json").write_text(json.dumps({"result": result}))
         job.update(state="done", stage="done", result=result)
     except Exception as e:  # noqa: BLE001
@@ -291,14 +292,17 @@ def run_job(name: str, epochs: int, dim: int) -> None:
 def _model(name: str) -> TwoTower | None:
     key = (user_scope(), name)
     if key not in _models:
-        path, saved = user_data_dir() / f"twotower-{name}.pt", user_data_dir() / "twotower.json"
+        path, saved = user_data_dir() / f"twotower-{name}.pt", user_data_dir() / f"twotower-{name}.json"
         if not path.exists() or not saved.exists():
             return None
-        meta = json.loads(saved.read_text())["result"]
-        if meta["dataset"] != name:
+        meta, d = json.loads(saved.read_text())["result"], dataset(name)
+        if meta.get("feature_dim") != d["features"].shape[1]:
+            return None  # trained with another embedding model; retrain to use the two-tower list again
+        m = TwoTower(d["n_items"], d["features"], meta["dim"])
+        try:
+            m.load_state_dict(torch.load(path))
+        except (RuntimeError, KeyError):
             return None
-        m = TwoTower(dataset(name)["n_items"], dataset(name)["features"], meta["dim"])
-        m.load_state_dict(torch.load(path))
         _models[key] = m.eval()
     return _models[key]
 
