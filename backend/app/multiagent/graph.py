@@ -172,10 +172,12 @@ def grounding(draft: str, obs: list[dict]) -> float:
     def stems(text: str) -> list[str]:  # crude stemming: "anomalies"/"anomaly" and "outliers"/"outlier" match
         words = [w.strip(".") for w in re.findall(r"[a-z0-9.]+", text.lower())]
         return [w[:6] for w in words if w not in _STOP and (len(w) > 2 or w.isdigit())]
-    words = stems(re.sub(r"\[\d+\]", " ", draft))  # citation markers aren't claims
+    draft = re.sub(r"\[\d+\]", " ", draft)  # citation markers aren't claims
+    words = stems(re.sub(r"(\d+)%", r"\1pct", draft))
     raw = json.dumps([o["result"] for o in obs], default=str)
     ev = set(stems(raw))
-    ev |= {str(round(float(f) * 100)) for f in re.findall(r"\b0\.\d+|\b1\.0\b", raw)}  # 0.87 supports "87%"
+    # a non-negative fraction like 0.87 supports "87%", but not a bare "87"
+    ev |= {f"{round(float(f) * 100)}pct" for f in re.findall(r"(?<![\w.-])(0\.\d+|1\.0+)(?!\d)", raw)}
     return sum(w in ev for w in words) / len(words) if words else 0.0
 
 
