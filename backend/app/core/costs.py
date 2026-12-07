@@ -21,6 +21,7 @@ PRICING: dict[str, dict[str, float]] = {
 }
 # USD per generated image (1024x1024, standard quality)
 IMAGE_PRICING = {"gpt-image-1-mini": 0.005}  # low quality, 1024x1024
+IMAGE_PROMPT_PRICE_PER_TOKEN = 2.0 / 1_000_000  # gpt-image-1-mini text input
 # Per-unit audio pricing
 AUDIO_PRICING = {
     "whisper-1": {"per_minute": 0.006},

@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from app.config import get_settings
-from app.core.costs import IMAGE_PRICING, estimate_cost
+from app.core.costs import IMAGE_PRICING, IMAGE_PROMPT_PRICE_PER_TOKEN, estimate_cost
 from app.core.storage import log_usage
 
 CLIP_MODEL = "openai/clip-vit-base-patch32"
@@ -149,7 +149,9 @@ def generate(prompt: str, provider: str = "local", steps: int = 20, size: int = 
         resp = OpenAI(api_key=s.openai_api_key).images.generate(model=OPENAI_IMAGE_MODEL, prompt=prompt,
                                                                 size="1024x1024", quality="low")
         img = open_image(base64.b64decode(resp.data[0].b64_json))
-        model, cost, steps, size = OPENAI_IMAGE_MODEL, IMAGE_PRICING[OPENAI_IMAGE_MODEL], 0, 1024
+        prompt_tokens = getattr(resp.usage, "input_tokens", 0) or 0
+        cost = IMAGE_PRICING[OPENAI_IMAGE_MODEL] + prompt_tokens * IMAGE_PROMPT_PRICE_PER_TOKEN
+        model, steps, size = OPENAI_IMAGE_MODEL, 0, 1024
     else:
         import torch
 
