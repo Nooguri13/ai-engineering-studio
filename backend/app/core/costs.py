@@ -19,6 +19,8 @@ PRICING: dict[str, dict[str, float]] = {
     "text-embedding-3-small": {"input": 0.02, "output": 0.0},
     "text-embedding-3-large": {"input": 0.13, "output": 0.0},
 }
+# USD per generated image (1024x1024, standard quality)
+IMAGE_PRICING = {"dall-e-3": 0.04}
 # Per-unit audio pricing
 AUDIO_PRICING = {
     "whisper-1": {"per_minute": 0.006},
