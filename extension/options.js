@@ -4,11 +4,14 @@ $('saveBtn').onclick = async () => {
   try {
     const backendUrl = new URL($('backendUrl').value.trim() || DEFAULTS.backendUrl)
     const studioUrl = new URL($('studioUrl').value.trim() || DEFAULTS.studioUrl)
-    if (!['localhost', '127.0.0.1'].includes(backendUrl.hostname)) {
+    const accessToken = $('accessToken').value.trim()
+    if (accessToken && backendUrl.protocol !== 'https:' && !isLocal(backendUrl.href)) throw new Error('An access token can only be sent to an https:// backend')
+    if (!isLocal(backendUrl.href)) {
       const granted = await chrome.permissions.request({ origins: [`${backendUrl.origin}/*`] })
       if (!granted) throw new Error(`Permission to reach ${backendUrl.origin} was denied`)
     }
-    await chrome.storage.sync.set({ backendUrl: backendUrl.origin + backendUrl.pathname.replace(/\/$/, ''), studioUrl: studioUrl.href.replace(/\/$/, ''), accessToken: $('accessToken').value.trim() })
+    await chrome.storage.sync.set({ backendUrl: backendUrl.origin + backendUrl.pathname.replace(/\/$/, ''), studioUrl: studioUrl.href.replace(/\/$/, '') })
+    await chrome.storage.local.set({ accessToken })
     $('status').textContent = 'Saved.'
   } catch (e) { $('status').textContent = e.message; $('status').className = 'status err' }
 }

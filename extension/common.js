@@ -2,12 +2,17 @@
 const DEFAULTS = { backendUrl: 'http://localhost:8000', studioUrl: 'http://localhost:5173', accessToken: '' }
 
 async function getSettings() {
-  return { ...DEFAULTS, ...(await chrome.storage.sync.get(Object.keys(DEFAULTS))) }
+  // The access token stays in local storage so Chrome sync doesn't copy it to other devices.
+  const { accessToken = '' } = await chrome.storage.local.get('accessToken')
+  return { ...DEFAULTS, ...(await chrome.storage.sync.get(['backendUrl', 'studioUrl'])), accessToken }
 }
+
+const isLocal = (url) => ['localhost', '127.0.0.1'].includes(new URL(url).hostname)
 
 async function studioApi(path, body) {
   const { backendUrl, accessToken } = await getSettings()
   // Needed only when the Studio runs with AUTH_MODE=supabase (copy it from the Studio's Browser Extension page).
+  if (accessToken && !backendUrl.startsWith('https:') && !isLocal(backendUrl)) throw new Error('Use an https:// backend URL to send your access token')
   const auth = accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
   const res = await fetch(`${backendUrl.replace(/\/$/, '')}/api${path}`, body === undefined ? { headers: auth } : {
     method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
