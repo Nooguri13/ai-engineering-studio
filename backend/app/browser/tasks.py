@@ -4,9 +4,13 @@ import re
 from app.browser.sites import PRODUCTS
 
 
-def _answer_has(answer: str, *options: str) -> bool:
-    a = re.sub(r"[\s,]", "", answer.lower())
-    return any(re.sub(r"[\s,]", "", o.lower()) in a for o in options)
+def _answer_has(answer: str, value: float) -> bool:
+    """True if the answer states this number as a whole number, so 1099 doesn't match "$11,099"."""
+    return any(float(n.replace(",", "")) == value for n in re.findall(r"\d[\d,]*(?:\.\d+)?", answer))
+
+
+def _norm(s: str) -> str:
+    return " ".join(re.sub(r"[^\w\s]", " ", s.lower()).split())
 
 
 def _order(st: dict) -> dict | None:
@@ -29,13 +33,14 @@ def _check_buy(st, answer):
 def _check_remove(st, answer):
     o = _order(st)
     ok = bool(o) and o["items"] == {"sleeve-14": 1} and o["shipping"] == "standard" \
-        and o["name"].lower() == "alan turing"
+        and o["name"].lower() == "alan turing" and o["email"].lower() == "alan@example.com"
     return ok, f"order: {o}" if o else "no single order placed"
 
 
 def _check_ticket(st, answer):
     t = st["help.demo"].get("tickets", [])
-    ok = len(t) == 1 and t[0]["category"] == "Hardware" and "hinge" in t[0]["subject"].lower()
+    ok = len(t) == 1 and t[0]["category"] == "Hardware" and _norm(t[0]["subject"]) == "broken hinge" \
+        and _norm(t[0]["message"]) == "the left hinge of my nimbus 14 cracked"
     return ok, f"tickets: {t}"
 
 
@@ -49,10 +54,10 @@ def _check_booking(st, answer):
 TASKS = [
     {"id": "price-lookup", "site": "shop", "start": "https://shop.demo/", "steps": 2,
      "task": "How much does the Nimbus 14 Laptop cost?",
-     "check": lambda st, a: (_answer_has(a, "$1,099", "1099"), f"answer: {a!r}")},
+     "check": lambda st, a: (_answer_has(a, 1099), f"answer: {a!r}")},
     {"id": "return-window", "site": "help", "start": "https://help.demo/", "steps": 2,
      "task": "Using the help center, find how many days customers have to return an item.",
-     "check": lambda st, a: (_answer_has(a, "30"), f"answer: {a!r}")},
+     "check": lambda st, a: (_answer_has(a, 30), f"answer: {a!r}")},
     {"id": "cheapest-headphones", "site": "shop", "start": "https://shop.demo/", "steps": 4,
      "task": "Add the cheapest headphones in the shop to the cart (quantity 1).", "check": _check_cheapest},
     {"id": "support-ticket", "site": "help", "start": "https://help.demo/", "steps": 5,
@@ -60,7 +65,7 @@ TASKS = [
              "'The left hinge of my Nimbus 14 cracked.'", "check": _check_ticket},
     {"id": "cheapest-flight", "site": "flights", "start": "https://flights.demo/", "steps": 5,
      "task": "What is the price of the cheapest flight from Boston to Denver on 2027-03-14?",
-     "check": lambda st, a: (_answer_has(a, "$219", "219"), f"answer: {a!r}")},
+     "check": lambda st, a: (_answer_has(a, 219), f"answer: {a!r}")},
     {"id": "buy-monitors", "site": "shop", "start": "https://shop.demo/", "steps": 8,
      "task": "Buy two Aurora 27 Monitors with express shipping. Name: Ada Lovelace, email: ada@example.com.",
      "check": _check_buy},
