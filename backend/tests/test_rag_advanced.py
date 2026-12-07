@@ -48,3 +48,14 @@ def test_advanced_chat_streams_trace_and_sources():
     with client.stream("POST", "/api/rag/advanced/chat", json={"query": "What is pgvector?"}) as resp:
         body = "".join(resp.iter_text())
     assert "event: trace" in body and "event: sources" in body and "event: done" in body
+
+
+def test_review_edge_cases():
+    assert advanced.tokenize("Привет, мир! QLoRA") == ["привет", "мир", "qlora"]
+    hits = [{"id": str(i), "text": t, "metadata": {}, "rerank_score": s}
+            for i, (t, s) in enumerate([("BM25 ranks keywords", 9.0), ("pizza recipe", -5.0)])]
+    assert advanced.mmr("keyword search", hits, 1)[0]["id"] == "0"
+    res = client.post("/api/rag/advanced/search", json={"query": "QLoRA", "mode": "bm25", "hyde": True,
+                                                         "model": "local:Qwen/Qwen2.5-0.5B-Instruct"}).json()
+    assert all(s["step"] != "HyDE: hypothetical answers" for s in res["trace"])
+    assert client.post("/api/rag/advanced/benchmark", json={"presets": ["bm25"] * 50}).status_code == 422

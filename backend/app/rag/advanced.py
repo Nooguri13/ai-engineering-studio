@@ -21,7 +21,7 @@ RRF_K = 60
 
 
 def tokenize(text: str) -> list[str]:
-    return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOPWORDS]
+    return [t for t in re.findall(r"[^\W_]+", text.lower()) if t not in STOPWORDS]
 
 
 class BM25:
