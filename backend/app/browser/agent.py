@@ -90,7 +90,7 @@ _DROP_RES = {"content-encoding", "content-length", "transfer-encoding", "connect
 
 
 def fetch_public(method: str, url: str, headers: dict, body: bytes | None,
-                 follow: bool = True) -> tuple[str, int, dict, bytes]:
+                 follow: Callable[[int, str], bool] = lambda status, method: True) -> tuple[str, int, dict, bytes]:
     """Fetch a public URL for Chromium. Each hop connects to the address that was checked (so DNS can't
     change between check and connect). With follow, redirects are followed here so every hop is checked too;
     later hops get no cookies, because Chromium's cookies were chosen for the first URL's path."""
@@ -107,7 +107,7 @@ def fetch_public(method: str, url: str, headers: dict, body: bytes | None,
             target = urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
             with client.stream(method, target, headers=h, content=body, extensions=ext) as r:
                 loc = r.headers.get("location")
-                if r.status_code in (301, 302, 303, 307, 308) and loc and follow:
+                if r.status_code in (301, 302, 303, 307, 308) and loc and follow(r.status_code, method):
                     nxt = urljoin(url, loc)
                     headers = {k: v for k, v in headers.items() if k.lower() not in ("cookie", "authorization")}
                     if r.status_code == 303 or (r.status_code in (301, 302) and method == "POST"):
@@ -263,6 +263,11 @@ def _shot(page, target: int | None = None) -> str:
     return base64.b64encode(img).decode()
 
 
+def _follow_doc(status: int, method: str) -> bool:
+    # A page can't resend a form body, so 307/308 redirects of a submission are followed here instead.
+    return status in (307, 308) and method not in ("GET", "HEAD")
+
+
 def _route(web: DemoWeb, internet: bool):
     def handle(route):
         req = route.request
@@ -282,7 +287,7 @@ def _route(web: DemoWeb, internet: bool):
         doc = req.resource_type == "document"
         try:
             _, status, headers, body = fetch_public(req.method, req.url, req.all_headers(), req.post_data_buffer,
-                                                    follow=not doc)
+                                                    follow=_follow_doc if doc else lambda status, method: True)
         except (Blocked, httpx.HTTPError):
             return route.abort("blockedbyclient")
         loc = next((v for k, v in headers.items() if k.lower() == "location"), None)
