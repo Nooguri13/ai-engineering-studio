@@ -1,11 +1,13 @@
 """Embedding providers: local Hugging Face sentence-transformers or OpenAI."""
 import threading
+import time
 from functools import lru_cache
 
 import numpy as np
 
 from app.config import get_settings
 from app.core.costs import count_tokens, estimate_cost
+from app.core.storage import log_usage
 
 
 class LocalEmbedder:
@@ -33,7 +35,11 @@ class OpenAIEmbedder:
         self.client = OpenAI(api_key=api_key)
 
     def embed(self, texts: list[str]) -> np.ndarray:
+        start = time.perf_counter()
         resp = self.client.embeddings.create(model=self.name, input=texts)
+        tokens = resp.usage.prompt_tokens
+        log_usage("embeddings", self.name, self.provider, tokens, 0, estimate_cost(self.name, tokens).cost_usd,
+                  (time.perf_counter() - start) * 1000)
         vecs = np.array([d.embedding for d in resp.data], dtype=np.float32)
         return vecs / np.linalg.norm(vecs, axis=1, keepdims=True)
 
