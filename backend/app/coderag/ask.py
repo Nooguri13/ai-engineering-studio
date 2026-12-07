@@ -34,8 +34,8 @@ def check_citations(answer: str, hits: list[dict], files: dict[str, str]) -> lis
     for m in CITE.finditer(answer):
         path, a = m.group(1), int(m.group(2))
         b = int(m.group(3) or a)
-        retrieved = any(h["path"] == path and a <= h["end"] and b >= h["start"] for h in hits)
         exists = path in files and 1 <= a <= b <= files[path].count("\n") + 1
+        retrieved = exists and any(h["path"] == path and a <= h["end"] and b >= h["start"] for h in hits)
         out.append({"citation": m.group(0), "path": path, "start": a, "end": b, "retrieved": retrieved, "exists": exists})
     return out
 
