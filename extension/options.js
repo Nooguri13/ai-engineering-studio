@@ -11,7 +11,7 @@ $('saveBtn').onclick = async () => {
       if (!granted) throw new Error(`Permission to reach ${backendUrl.origin} was denied`)
     }
     await chrome.storage.sync.set({ backendUrl: backendUrl.origin + backendUrl.pathname.replace(/\/$/, ''), studioUrl: studioUrl.href.replace(/\/$/, '') })
-    await chrome.storage.local.set({ accessToken })
+    await chrome.storage.local.set({ accessToken, tokenOrigin: backendUrl.origin })
     $('status').textContent = 'Saved.'
   } catch (e) { $('status').textContent = e.message; $('status').className = 'status err' }
 }
