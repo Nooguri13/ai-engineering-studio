@@ -20,6 +20,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
 | Anomaly Detection | Isolation Forest on any CSV, with per-feature explanations; semantic text outliers | Unsupervised learning, fraud detection |
+| Multi-agent + MCP | LangGraph planner, researcher, writer and critic with a revision loop; the Studio's tools served over MCP (Streamable HTTP at `/api/mcp` and stdio) | Multi-agent orchestration, reflection, Model Context Protocol |
 
 ## Architecture
 
@@ -107,5 +108,5 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 4. **Model selection and cost**: Model Arena and Cost Calculator.
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
-7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
+7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
 8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
