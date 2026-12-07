@@ -18,7 +18,7 @@ class ChatReq(BaseModel):
 
 class CompareReq(BaseModel):
     prompt: str
-    models: list[str] = Field(min_length=1, max_length=6)
+    models: list[str] = Field(min_length=1, max_length=10)
     system: str = "You are a helpful assistant. Be concise."
     temperature: float = 0.3
     max_tokens: int = 256
