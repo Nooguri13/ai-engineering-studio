@@ -1,7 +1,8 @@
-body { width: 360px; margin: 0; padding: 12px; font: 13px system-ui, sans-serif; background: #0b1020; color: #e2e8f0; }
+body { width: 384px; box-sizing: border-box; margin: 0; padding: 12px; font: 13px system-ui, sans-serif; background: #0b1020; color: #e2e8f0; }
 header, .row, footer { display: flex; align-items: center; gap: 6px; }
 header { justify-content: space-between; margin-bottom: 8px; }
-section { margin-top: 10px; display: grid; gap: 6px; }
+section { margin-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.row > * { min-width: 0; }
 .dot { width: 9px; height: 9px; border-radius: 50%; background: #64748b; }
 .dot.ok { background: #22c55e; } .dot.bad { background: #ef4444; }
 .page { background: #111833; border: 1px solid #1e293b; border-radius: 8px; padding: 8px; }
