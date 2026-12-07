@@ -44,8 +44,8 @@ class ChromaStore:
 
     def all_chunks(self) -> list[dict]:
         got = self.col.get(include=["metadatas", "documents", "embeddings"])
-        return [{"text": d, "metadata": m, "embedding": e}
-                for d, m, e in zip(got["documents"], got["metadatas"], got["embeddings"])]
+        return [{"id": i, "text": d, "metadata": m, "embedding": e}
+                for i, d, m, e in zip(got["ids"], got["documents"], got["metadatas"], got["embeddings"])]
 
     def delete_doc(self, doc_id: str) -> None:
         self.col.delete(where={"doc_id": doc_id})
@@ -91,8 +91,8 @@ class SupabaseStore:
     def all_chunks(self) -> list[dict]:
         import json
 
-        res = self.client.table("documents").select("content,metadata,embedding").execute()
-        return [{"text": r["content"], "metadata": r["metadata"],
+        res = self.client.table("documents").select("id,content,metadata,embedding").execute()
+        return [{"id": r["id"], "text": r["content"], "metadata": r["metadata"],
                  "embedding": json.loads(r["embedding"]) if isinstance(r["embedding"], str) else r["embedding"]}
                 for r in res.data]
 

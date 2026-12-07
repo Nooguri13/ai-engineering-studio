@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     chunk_size: int = 800
     chunk_overlap: int = 120
     top_k: int = 4
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
