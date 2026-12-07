@@ -168,6 +168,9 @@ def search(query: str, *, mode: str = "hybrid", k: int = 4, candidates: int = 20
         trace.append({"step": "LLM query steps skipped", "ms": 0.0,
                       "detail": "Query rewriting, multi-query and HyDE need an LLM; pick a local or API model."})
         rewrite = multi_query = hyde = False
+    if hyde and mode == "bm25":
+        trace.append({"step": "HyDE skipped", "ms": 0.0, "detail": "HyDE only changes vector search; BM25 uses the query text."})
+        hyde = False
 
     queries = [query]
     if rewrite:
