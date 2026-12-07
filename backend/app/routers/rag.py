@@ -1,4 +1,3 @@
-from starlette.concurrency import run_in_threadpool
 import json
 from pathlib import Path
 
@@ -6,6 +5,7 @@ import numpy as np
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from app.rag.ingest import extract_text, ingest_text
 from app.rag.pipeline import answer_stream, retrieve

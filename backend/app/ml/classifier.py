@@ -1,6 +1,6 @@
 """Text classification: embedding-based zero-shot + a trainable supervised classifier."""
-import re
 import json
+import re
 import time
 
 import joblib
