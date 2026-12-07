@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, GraduationCap } from 'lucide-react'
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, GraduationCap, HeartHandshake,
+} from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
 import { initAuth, supabase, type AuthConfig } from './auth'
@@ -23,6 +24,7 @@ import EmbeddingMap from './pages/EmbeddingMap'
 import Evaluation from './pages/Evaluation'
 import FineTuning from './pages/FineTuning'
 import Distillation from './pages/Distillation'
+import PreferenceTuning from './pages/PreferenceTuning'
 import Multimodal from './pages/Multimodal'
 import BrowserExtension from './pages/BrowserExtension'
 import AdvancedRAG from './pages/AdvancedRAG'
@@ -50,6 +52,7 @@ const PAGES = [
   { id: 'evals', label: 'Evals & Guardrails', icon: ShieldCheck, el: Evaluation, group: 'LLM Engineering' },
   { id: 'finetune', label: 'Fine-tuning Lab', icon: SlidersHorizontal, el: FineTuning, group: 'LLM Engineering' },
   { id: 'distill', label: 'Distillation', icon: GraduationCap, el: Distillation, group: 'LLM Engineering' },
+  { id: 'dpo', label: 'Preference Tuning', icon: HeartHandshake, el: PreferenceTuning, group: 'LLM Engineering' },
   { id: 'llmops', label: 'LLMOps', icon: Activity, el: LLMOps, group: 'LLM Engineering' },
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
