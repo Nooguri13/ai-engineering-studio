@@ -15,6 +15,7 @@ type Job = {
   id: string; name: string; status: string; phase: string; step: number; total_steps: number; losses: Step[]
   baseline: EvalRes | null; result: EvalRes | null; trainable_params: number; total_params: number
   train_tokens: number; openai_cost_estimate: number; error: string | null; elapsed_s: number
+  params: { method?: string }; started: number
 }
 type CompareRes = { fine_tuned: string; base: string; latency_ms: { fine_tuned: number; base: number } }
 
@@ -48,12 +49,6 @@ export default function PreferenceTuning() {
   const [comparing, setComparing] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
-  useEffect(() => {
-    api.get<{ description: string; pairs: Pair[]; losses: Record<string, string> }>('/finetune/preference/sample-dataset')
-      .then((r) => { setPairs(r.pairs); setAbout(r.description); setLosses(r.losses) }).catch((e) => setError(e.message))
-    return () => window.clearInterval(timer.current)
-  }, [])
-
   const poll = (id: string) => {
     window.clearInterval(timer.current)
     timer.current = window.setInterval(async () => {
@@ -64,6 +59,18 @@ export default function PreferenceTuning() {
       } catch (e) { setError((e as Error).message); window.clearInterval(timer.current) }
     }, 1500)
   }
+
+  useEffect(() => {
+    api.get<{ description: string; pairs: Pair[]; losses: Record<string, string> }>('/finetune/preference/sample-dataset')
+      .then((r) => { setPairs(r.pairs); setAbout(r.description); setLosses(r.losses) }).catch((e) => setError(e.message))
+    api.get<{ jobs: Job[] }>('/finetune/jobs').then((r) => {
+      const last = r.jobs.filter((j) => j.params?.method === 'preference').sort((x, y) => y.started - x.started)[0]
+      if (!last) return
+      setJob(last)
+      if (['queued', 'running'].includes(last.status)) poll(last.id)
+    }).catch(() => {})
+    return () => window.clearInterval(timer.current)
+  }, [])
 
   const train = async () => {
     setError(null); setCmp(null)
