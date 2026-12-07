@@ -1,3 +1,4 @@
+import pytest
 import io
 
 import numpy as np
@@ -92,3 +93,14 @@ def test_config_validation():
         assert "OPENAI_API_KEY" in ws.receive_json()["message"]
         ws.send_text("not json")
         assert ws.receive_json()["type"] == "error"
+
+
+def test_rejects_cross_site_origin():
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect) as e:
+        with client.websocket_connect("/api/voice/ws", headers={"origin": "https://evil.example"}):
+            pass
+    assert e.value.code == 1008
+    with client.websocket_connect("/api/voice/ws", headers={"origin": "http://localhost:5173"}) as ws:
+        assert ws.receive_json()["type"] == "ready"
