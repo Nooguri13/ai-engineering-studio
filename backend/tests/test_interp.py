@@ -76,6 +76,13 @@ def test_text_shap_credits_the_keyword(monkeypatch):
     vals = {t.strip(): v[1] for t, v in zip(r["tokens"], r["values"])}
     assert max(vals, key=vals.get) == "refund" and abs(vals["please"]) < 0.01
     assert r["deletion"][0]["shap"] < r["deletion"][0]["random"]
+    seen = []
+    monkeypatch.setattr(explain, "predictor", lambda s, labels=None: (lambda xs: (seen.extend(xs), f(xs))[1], ["other", "billing"]))
+    r = client.post("/api/interp/shap/text", json={"text": "(MASKEDWORD refund, can't wait!)", "max_evals": 100}).json()
+    assert "".join(r["tokens"]) == "(MASKEDWORD refund, can't wait!)" and r["additivity_gap"] < 0.01
+    assert seen[0] == "(MASKEDWORD refund, can't wait!)" and all("MASK" not in x.replace("MASKEDWORD", "") for x in seen)
+    one = client.post("/api/interp/shap/text", json={"text": "refund"}).json()
+    assert one["tokens"] == ["refund"] and one["additivity_gap"] < 1e-6 and one["values"][0][1] > 0
 
 
 def test_text_shap_validation():

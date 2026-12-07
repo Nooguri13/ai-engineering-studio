@@ -12,7 +12,7 @@ import pandas as pd
 import shap
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
-from shap.utils.transformers import SimpleTokenizer
+from shap.maskers._text import SimpleTokenizer
 from sklearn.preprocessing import StandardScaler
 
 from app.ml import classifier
