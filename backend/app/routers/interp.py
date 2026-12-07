@@ -1,7 +1,10 @@
+import time
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.core.auth import quota_slot
+from app.core.storage import log_usage
 from app.interp import explain, lens
 from app.ml import classifier
 
@@ -28,12 +31,15 @@ class ShapReq(BaseModel):
     max_evals: int = Field(300, ge=50, le=1000)
 
 
-def _run(fn, *args):
+def _run(feature: str, model: str, fn, *args):
+    start = time.perf_counter()
     try:
         with quota_slot():
-            return fn(*args)
+            out = fn(*args)
     except (ValueError, FileNotFoundError) as e:
         raise HTTPException(400, str(e)) from e
+    log_usage(f"interp-{feature}", model, "local", 0, 0, 0.0, (time.perf_counter() - start) * 1000)  # counts toward the daily cap
+    return out
 
 
 def _model(name: str):
@@ -50,22 +56,22 @@ def models():
 
 @router.post("/attention")
 def attention(req: LensReq):
-    return _run(lens.attention, *_model(req.model), req.text, req.layer)
+    return _run("attention", req.model, lens.attention, *_model(req.model), req.text, req.layer)
 
 
 @router.post("/induction")
 def induction(req: InductionReq):
-    return _run(lens.induction, *_model(req.model), req.length, req.seed)
+    return _run("induction", req.model, lens.induction, *_model(req.model), req.length, req.seed)
 
 
 @router.post("/logit-lens")
 def logit_lens(req: LensReq):
-    return _run(lens.logit_lens, *_model(req.model), req.text)
+    return _run("logit-lens", req.model, lens.logit_lens, *_model(req.model), req.text)
 
 
 @router.post("/shap/text")
 def shap_text(req: ShapReq):
-    return _run(explain.explain_text, req.text, req.classifier, req.labels, req.max_evals)
+    return _run("shap", req.classifier, explain.explain_text, req.text, req.classifier, req.labels, req.max_evals)
 
 
 @router.get("/shap/tabular")
