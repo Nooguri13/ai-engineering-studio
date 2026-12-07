@@ -33,22 +33,29 @@ _MARKDOWN = re.compile(r"[*#`_>|]+|\[\d+\]")
 
 
 class VAD:
-    """Energy VAD with an adaptive noise floor: speech = frame loudness well above the background level."""
+    """Energy VAD with an adaptive noise floor: speech = frame loudness well above the background level.
 
-    def __init__(self, end_ms: int = 700, start_frames: int = 4, margin_db: float = 15.0):
+    The floor is a low percentile of recent frame levels, so it also learns steady noise that is loud from the start.
+    """
+
+    def __init__(self, end_ms: int = 700, start_frames: int = 4, margin_db: float = 15.0,
+                 window_frames: int = 170, calibrate_frames: int = 10):
         self.end_ms, self.start_frames, self.margin_db = end_ms, start_frames, margin_db
+        self.calibrate_frames = calibrate_frames
+        self.levels: deque[float] = deque(maxlen=window_frames)
         self.floor = -60.0
         self.in_speech = False
         self._run = self._silence = 0
 
     def update(self, frame: np.ndarray) -> str | None:
-        db = 20 * np.log10(np.sqrt(np.mean(frame ** 2)) + 1e-9)
+        db = float(20 * np.log10(np.sqrt(np.mean(frame ** 2)) + 1e-9))
+        self.levels.append(db)
+        if len(self.levels) >= self.calibrate_frames:
+            self.floor = min(max(float(np.percentile(self.levels, 10)), -90.0), -20.0)
         voiced = db > max(self.floor + self.margin_db, -50.0)
         if not self.in_speech:
-            if not voiced:
-                self.floor = min(max(0.95 * self.floor + 0.05 * db, -90.0), -30.0)
             self._run = self._run + 1 if voiced else 0
-            if self._run >= self.start_frames:
+            if self._run >= self.start_frames and len(self.levels) >= self.calibrate_frames:
                 self.in_speech, self._silence = True, 0
                 return "start"
         else:
