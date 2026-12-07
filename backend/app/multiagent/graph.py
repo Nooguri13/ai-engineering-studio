@@ -173,13 +173,15 @@ def grounding(draft: str, obs: list[dict]) -> float:
         words = [w.strip(".") for w in re.findall(r"[a-z0-9.]+", text.lower())]
         return [w[:6] for w in words if w not in _STOP and (len(w) > 2 or w.isdigit())]
     draft = re.sub(r"\[\d+\]", " ", draft)  # citation markers aren't claims
-    def pct(text: str) -> str:  # "87%" / "87 %" -> "87pct", in both draft and evidence
-        return re.sub(r"(\d+)\s*(?:%|percent\b)", r"\1pct", text, flags=re.I)
+    def pct(text: str) -> str:  # "87%" / "87 %" -> "87pct", "-87%" -> "neg87pct", in both draft and evidence
+        return re.sub(r"([-\u2212]?)(\d+)\s*(?:%|percent\b)",
+                      lambda m: f"{'neg' if m[1] else ''}{m[2]}pct", text, flags=re.I)
     words = stems(pct(draft))
     raw = json.dumps([o["result"] for o in obs], default=str, ensure_ascii=False)
     ev = set(stems(pct(raw)))
-    # a non-negative fraction like 0.87 supports "87%", but not a bare "87"
-    ev |= {f"{round(float(f) * 100)}pct" for f in re.findall(r"(?<![\w.-])(0\.\d+|1\.0+)(?!\d)", raw)}
+    # a fraction like 0.87 supports "87%" (and -0.87 supports "-87%"), but not a bare "87"
+    ev |= {f"{'neg' if sign else ''}{round(float(f) * 100)}pct"[:6]
+           for sign, f in re.findall(r"(?<![\w.])([-\u2212]?)(0\.\d+|1\.0+)(?!\d)", raw)}
     return sum(w in ev for w in words) / len(words) if words else 0.0
 
 
