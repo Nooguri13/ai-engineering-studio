@@ -46,7 +46,7 @@ def user_scope() -> str | None:
 
 @lru_cache
 def _jwks(url: str) -> jwt.PyJWKClient:
-    return jwt.PyJWKClient(f"{url}/auth/v1/.well-known/jwks.json", cache_keys=True, lifespan=600, timeout=5)
+    return jwt.PyJWKClient(f"{url}/auth/v1/.well-known/jwks.json", cache_keys=False, lifespan=600, timeout=5)
 
 
 def verify_token(token: str) -> dict:
