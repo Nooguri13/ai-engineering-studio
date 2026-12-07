@@ -141,3 +141,9 @@ def test_exclusion_only_questions():
     assert "o.status NOT IN ('cancelled')" in sql and "= 'completed'" not in sql
     with pytest.raises(ValueError):
         rule_based_sql("How many customers have not completed signup?")
+
+
+def test_comma_after_exclusion_is_not_a_status_list():
+    from app.sql.agent import rule_based_sql
+    sql = rule_based_sql("Excluding cancelled, completed orders by month")
+    assert "o.status = 'completed'" in sql

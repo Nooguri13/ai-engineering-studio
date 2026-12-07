@@ -71,7 +71,7 @@ def rule_based_sql(question: str) -> str:
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
     order_ctx = re.search(r"\b(orders?|payments?|purchases?|transactions?|status|revenue|sales)\b", q)
     neg = r"\b(?:excluding|except|without|not|non-?|other than|ignoring)\s+(?:any\s+|the\s+)?" \
-          r"(?:refunded|cancelled|completed)\b(?:\s*(?:,|or|and|nor)\s*(?:refunded|cancelled|completed)\b)*"
+          r"(?:refunded|cancelled|completed)\b(?:\s+(?:or|and|nor)\s+(?:refunded|cancelled|completed)\b)*"
     excluded = sorted({st for m in re.finditer(neg, q) for st in re.findall(r"refunded|cancelled|completed", m.group(0))})
     named = re.sub(neg, " ", q)
     status = next((st for st in ("refunded", "cancelled", "completed") if re.search(rf"\b{st}\b", named)), None)
