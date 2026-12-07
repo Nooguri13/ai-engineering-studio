@@ -47,6 +47,7 @@ export default function PreferenceTuning() {
   const [prompt, setPrompt] = useState('What is the capital of Japan?')
   const [cmp, setCmp] = useState<CompareRes | null>(null)
   const [comparing, setComparing] = useState(false)
+  const [adapterGone, setAdapterGone] = useState(false)
   const timer = useRef<number | undefined>(undefined)
 
   const poll = (id: string) => {
@@ -68,12 +69,16 @@ export default function PreferenceTuning() {
       if (!last) return
       setJob(last)
       if (['queued', 'running'].includes(last.status)) poll(last.id)
+      // the adapter may have been deleted (or replaced by a newer one with the same name) since this run
+      else if (last.status === 'completed') api.get<{ adapters: { name: string; created: number }[] }>('/finetune/adapters')
+        .then((a) => setAdapterGone(!a.adapters.some((x) => x.name === last.name && x.created >= last.started && x.created <= last.started + last.elapsed_s + 5)))
+        .catch(() => {})
     }).catch(() => {})
     return () => window.clearInterval(timer.current)
   }, [])
 
   const train = async () => {
-    setError(null); setCmp(null)
+    setError(null); setCmp(null); setAdapterGone(false)
     try {
       const custom_pairs = useCustom ? parsePairs(custom) : undefined
       const j = await api.post<Job>('/finetune/preference/jobs', { name, pairs: custom_pairs, ...hp })
@@ -201,7 +206,8 @@ export default function PreferenceTuning() {
         <div className="card mt-4 space-y-3">
           <h2 className="flex items-center gap-2 font-medium"><Wand2 className="h-4 w-4 text-indigo-300" />3. Try your own prompt</h2>
           <textarea className="input h-16" value={prompt} onChange={(e) => setPrompt(e.target.value)} />
-          <button className="btn" disabled={!prompt.trim() || comparing} onClick={compare}>Compare</button>
+          {adapterGone && <p className="text-xs text-amber-300">This run's adapter was deleted or replaced, so it can't be compared. Train again to try prompts.</p>}
+          <button className="btn" disabled={!prompt.trim() || comparing || adapterGone} onClick={compare}>Compare</button>
           {comparing && <Spinner label="Generating with and without the adapter…" />}
           {cmp && (
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
