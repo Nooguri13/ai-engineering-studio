@@ -20,7 +20,7 @@ from app.core.storage import log_usage
 CLIP_MODEL = "openai/clip-vit-base-patch32"
 CAPTION_MODEL = "Salesforce/blip-image-captioning-base"
 DIFFUSION_MODEL = "nota-ai/bk-sdm-tiny"
-OPENAI_IMAGE_MODEL = "dall-e-3"
+OPENAI_IMAGE_MODEL = "gpt-image-1-mini"
 SAMPLES = Path(__file__).resolve().parents[2] / "sample_data" / "images"
 MAX_PIXELS = 40_000_000
 _ID = re.compile(r"^[0-9a-f]{32}$")
@@ -143,7 +143,7 @@ def generate(prompt: str, provider: str = "local", steps: int = 20, size: int = 
         from openai import OpenAI
 
         resp = OpenAI(api_key=s.openai_api_key).images.generate(model=OPENAI_IMAGE_MODEL, prompt=prompt,
-                                                                size="1024x1024", response_format="b64_json")
+                                                                size="1024x1024", quality="low")
         img = open_image(base64.b64decode(resp.data[0].b64_json))
         model, cost, steps, size = OPENAI_IMAGE_MODEL, IMAGE_PRICING[OPENAI_IMAGE_MODEL], 0, 1024
     else:
