@@ -3,8 +3,10 @@ const DEFAULTS = { backendUrl: 'http://localhost:8000', studioUrl: 'http://local
 
 async function getSettings() {
   // The access token stays in local storage so Chrome sync doesn't copy it to other devices.
-  const { accessToken = '' } = await chrome.storage.local.get('accessToken')
-  return { ...DEFAULTS, ...(await chrome.storage.sync.get(['backendUrl', 'studioUrl'])), accessToken }
+  // It is tied to the backend it was saved for, so a backend URL synced from another device never receives it.
+  const { accessToken = '', tokenOrigin = '' } = await chrome.storage.local.get(['accessToken', 'tokenOrigin'])
+  const s = { ...DEFAULTS, ...(await chrome.storage.sync.get(['backendUrl', 'studioUrl'])) }
+  return { ...s, accessToken: tokenOrigin === new URL(s.backendUrl).origin ? accessToken : '' }
 }
 
 const isLocal = (url) => ['localhost', '127.0.0.1'].includes(new URL(url).hostname)
