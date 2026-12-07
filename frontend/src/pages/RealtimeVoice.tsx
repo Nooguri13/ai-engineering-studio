@@ -58,6 +58,12 @@ export default function RealtimeVoice() {
     nextAt.current = 0
   }
   const settle = () => { if (!playing.current.size && turnDone.current) setStatus((s) => (s === 'offline' || s === 'user' ? s : 'listening')) }
+  // The server can only cancel a turn that is still generating; audio it already sent is stopped here.
+  const bargeIn = () => {
+    stopPlayback()
+    const id = activeTurn.current
+    setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, interrupted: true } : t)))
+  }
   const updateTurn = (id: number, f: (t: Turn) => Turn) => setTurns((ts) => ts.map((t) => (t.id === id ? f(t) : t)))
 
   const play = async (b64: string) => {
@@ -79,8 +85,10 @@ export default function RealtimeVoice() {
     if (e.type !== 'token' && e.type !== 'audio') setLog((l) => [`${e.type} ${JSON.stringify({ ...e, type: undefined, b64: undefined, config: undefined })}`, ...l].slice(0, 40))
     switch (e.type) {
       case 'vad':
-        if (e.state === 'speech') setStatus('user')
-        else setStatus((s) => (s === 'user' ? 'listening' : s))
+        if (e.state === 'speech') {
+          if (playing.current.size) bargeIn()
+          setStatus('user')
+        } else setStatus((s) => (s === 'user' ? 'listening' : s))
         break
       case 'partial': setPartial(String(e.text)); break
       case 'transcript':
@@ -205,7 +213,7 @@ export default function RealtimeVoice() {
             <label className={`btn-ghost focus-within:ring-2 focus-within:ring-indigo-500 ${online && !streaming ? 'cursor-pointer' : 'pointer-events-none opacity-50'}`}><FileAudio className="h-4 w-4" />Stream an audio file
               <input type="file" accept="audio/*" className="sr-only" disabled={!online || streaming} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) streamFile(f).catch(() => setError('Could not decode that audio file')) }} />
             </label>
-            <button className="btn-ghost" disabled={!online} onClick={() => ws.current?.send(JSON.stringify({ type: 'interrupt' }))}><Square className="h-4 w-4" />Interrupt</button>
+            <button className="btn-ghost" disabled={!online} onClick={() => { ws.current?.send(JSON.stringify({ type: 'interrupt' })); if (playing.current.size) bargeIn() }}><Square className="h-4 w-4" />Interrupt</button>
             <span className="ml-auto flex items-center gap-2 text-sm"><span className={`h-2.5 w-2.5 rounded-full ${dot}`} />{label}</span>
           </div>
           <div className="h-1.5 overflow-hidden rounded bg-slate-800"><div className="h-full bg-sky-400 transition-[width] duration-75" style={{ width: `${level * 100}%` }} /></div>
