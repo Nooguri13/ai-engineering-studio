@@ -47,7 +47,7 @@ STRATEGIES: dict[str, dict] = {
 
 def build_strategy_messages(strategy: str, user_input: str, system_override: str | None = None) -> list[dict]:
     st = STRATEGIES[strategy]
-    prompt = ChatPromptTemplate.from_messages([("system", system_override or st["system"]),
+    prompt = ChatPromptTemplate.from_messages([("system", system_override.replace("{", "{{").replace("}", "}}") if system_override else st["system"]),
                                                ("human", st["template"])])
     return [{"role": "system" if m.type == "system" else "user", "content": m.content}
             for m in prompt.format_messages(input=user_input)]
