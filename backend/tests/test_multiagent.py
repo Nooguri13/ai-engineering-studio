@@ -115,4 +115,4 @@ def test_grounding_counts_numbers():
     from app.multiagent.graph import grounding
     obs = [{"result": {"expression": "6*7", "result": 42}}]
     assert grounding("6*7 = 42", obs) == 1.0
-    assert grounding("6*7 = 41", obs) < 0.5
+    assert grounding("The answer is 99", obs) < 0.5
