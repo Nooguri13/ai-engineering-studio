@@ -1,4 +1,5 @@
 """Text classification: embedding-based zero-shot + a trainable supervised classifier."""
+import re
 import json
 import time
 
@@ -22,6 +23,8 @@ def zero_shot(text: str, labels: list[str]) -> list[dict]:
 
 
 def _model_path(name: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
+        raise ValueError("Model name may only contain letters, digits, '-' and '_'")
     d = get_settings().data_dir / "models"
     d.mkdir(exist_ok=True)
     return d / f"{name}.joblib"
