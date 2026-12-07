@@ -166,7 +166,7 @@ export default function RealtimeVoice() {
     const ctx = new AudioContext({ sampleRate: SR })
     const audio = (await ctx.decodeAudioData(await file.arrayBuffer())).getChannelData(0)
     ctx.close()
-    const padded = new Float32Array(audio.length + SR * 1.5)
+    const padded = new Float32Array(audio.length + Math.ceil((SR * (cfg.end_ms + 500)) / 1000))
     padded.set(audio)
     let i = 0
     setStreaming(true)
