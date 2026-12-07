@@ -12,6 +12,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 ffm
 WORKDIR /app
 COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN python -m playwright install --with-deps --only-shell chromium && rm -rf /var/lib/apt/lists/*
 ENV DATA_DIR=/app/data HF_HOME=/app/data/hf STATIC_DIR=/app/static PORT=7860 PYTHONUNBUFFERED=1
 RUN mkdir -p /app/data && chown user /app/data
 USER user
