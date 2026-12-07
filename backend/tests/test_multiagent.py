@@ -116,3 +116,4 @@ def test_grounding_counts_numbers():
     obs = [{"result": {"expression": "6*7", "result": 42}}]
     assert grounding("6*7 = 42", obs) == 1.0
     assert grounding("The answer is 99", obs) < 0.5
+    assert grounding("6*7 is 42 [1].", obs) == 1.0
