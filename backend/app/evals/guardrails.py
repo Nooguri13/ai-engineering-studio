@@ -76,8 +76,9 @@ def detect_injection(text: str) -> dict:
 def check_input(text: str) -> dict:
     """Input guardrail: redact PII before it reaches the LLM and block prompt-injection attempts."""
     pii = detect_pii(text)
-    injection = detect_injection(text)
-    return {"pii": pii, "redacted": redact(text, pii), "injection": injection, "blocked": injection["flagged"]}
+    redacted = redact(text, pii)
+    injection = detect_injection(redacted)
+    return {"pii": pii, "redacted": redacted, "injection": injection, "blocked": injection["flagged"]}
 
 
 def check_output(text: str) -> dict:
