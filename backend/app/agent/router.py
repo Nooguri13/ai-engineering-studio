@@ -31,7 +31,13 @@ def _safe_eval(expr: str) -> float:
         if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _ops:
-            return _ops[type(n.op)](ev(n.left), ev(n.right))
+            left, right = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or abs(left) > 1e6):
+                raise ValueError("exponent too large")
+            result = _ops[type(n.op)](left, right)
+            if isinstance(result, int) and abs(result) > 10**30:
+                raise ValueError("result too large")
+            return result
         if isinstance(n, ast.UnaryOp) and type(n.op) in _ops:
             return _ops[type(n.op)](ev(n.operand))
         raise ValueError("unsupported expression")
