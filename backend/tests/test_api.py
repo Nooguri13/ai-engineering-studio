@@ -86,6 +86,9 @@ def test_prompt_lab():
 def test_review_edge_cases():
     from app.agent.router import _safe_eval
     assert _safe_eval("2000000**2") == 4 * 10**12
+    assert _safe_eval("10**-40") == 1e-40
+    with pytest.raises(ValueError):
+        _safe_eval("0.001**-40")
     with pytest.raises(ValueError):
         _safe_eval("10**31")
     r = client.post("/api/ml/classify/predict", json={"name": "bad name", "texts": ["hi"]})

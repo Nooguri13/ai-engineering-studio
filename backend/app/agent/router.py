@@ -33,7 +33,7 @@ def _safe_eval(expr: str) -> float:
             return n.value
         if isinstance(n, ast.BinOp) and type(n.op) in _ops:
             left, right = ev(n.left), ev(n.right)
-            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or (abs(left) > 1 and abs(right) * math.log10(abs(left)) > 30)):
+            if isinstance(n.op, ast.Pow) and (abs(right) > 100 or (left != 0 and right * math.log10(abs(left)) > 30)):
                 raise ValueError("exponent too large")
             result = _ops[type(n.op)](left, right)
             if isinstance(result, int) and abs(result) > 10**30:
