@@ -31,7 +31,7 @@ def parse_url(url: str) -> tuple[str, str, str | None]:
 
 def _check_public(client: httpx.Client, owner: str, repo: str) -> None:
     """The server's token may read private repositories that a signed-in Studio user has no access to."""
-    r = client.get(f"https://api.github.com/repos/{owner}/{repo}",
+    r = client.get(f"https://api.github.com/repos/{owner}/{repo}", follow_redirects=True,  # renamed repos redirect
                    headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"})
     if r.status_code == 404:
         raise ValueError(f"Repository {owner}/{repo} not found")
