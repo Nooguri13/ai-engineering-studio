@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
 from app.evals.guardrails import check_history, check_input, check_output
+from app.graph import kg
 from app.rag.ingest import extract_text, ingest_text
 from app.rag.pipeline import answer_stream, retrieve
 from app.rag.vectorstore import get_vector_store
@@ -71,6 +72,7 @@ def documents():
 @router.delete("/documents/{doc_id}")
 def delete(doc_id: str):
     get_vector_store().delete_doc(doc_id)
+    kg.remove_doc(doc_id)
     return {"deleted": doc_id}
 
 

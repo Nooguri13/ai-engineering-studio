@@ -1,0 +1,10 @@
+[
+  {"question": "In which city is the lab of Maya Chen's manager?", "answer": "Austin", "hops": 3},
+  {"question": "Which organization awards the grant that funds the lab Raj Patel heads?", "answer": "National Science Foundation", "hops": 3},
+  {"question": "Where is the partner of Sofia Rossi's lab headquartered?", "answer": "Toronto", "hops": 3},
+  {"question": "Which model does the project led by Leo Garcia use?", "answer": "Whisper", "hops": 2},
+  {"question": "Who manages the person who leads Project Orion?", "answer": "Raj Patel", "hops": 2},
+  {"question": "In which city does Leo Garcia's manager run her lab?", "answer": "Lisbon", "hops": 3},
+  {"question": "When does the grant behind Maya Chen's manager's lab expire?", "answer": "2028", "hops": 4},
+  {"question": "Which model is used by the project that depends on the dataset Priya Nair maintains?", "answer": "CLIP", "hops": 3}
+]

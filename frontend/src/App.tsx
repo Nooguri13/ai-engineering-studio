@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -21,11 +21,13 @@ import FineTuning from './pages/FineTuning'
 import Multimodal from './pages/Multimodal'
 import BrowserExtension from './pages/BrowserExtension'
 import AdvancedRAG from './pages/AdvancedRAG'
+import GraphRAG from './pages/GraphRAG'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
   { id: 'rag', label: 'RAG Knowledge Base', icon: Database, el: KnowledgeBase, group: 'Generative AI' },
   { id: 'advanced-rag', label: 'Advanced RAG', icon: Layers, el: AdvancedRAG, group: 'Generative AI' },
+  { id: 'graphrag', label: 'GraphRAG', icon: GitFork, el: GraphRAG, group: 'Generative AI' },
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
   { id: 'vision', label: 'Multimodal', icon: ImageIcon, el: Multimodal, group: 'Generative AI' },
