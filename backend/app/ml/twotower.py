@@ -219,7 +219,7 @@ def evaluate(d: dict, scorer, split: str = "test") -> dict:
         top = np.argpartition(-s, K)[:K]
         top = top[np.argsort(-s[top])]
         shown.update(top.tolist())
-        rank = int((s > s[target]).sum()) + 1
+        rank = int((s >= s[target]).sum())  # ties count against the held-out item, so a tie never earns credit
         cold = d["counts"][target] <= 5
         cold_n += int(cold)
         if rank <= K:
