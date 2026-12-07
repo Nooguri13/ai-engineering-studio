@@ -168,7 +168,8 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
             g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], docs=[], weight=0.0)
         e = g.edges[a, b]
         e["weight"] += 0.3 if t["weak"] else 1.0
-        if len(e["evidence"]) < 3 and not any(ev["text"] == t["evidence"] for ev in e["evidence"]):
+        new_doc = all(ev["doc_id"] != t["doc_id"] for ev in e["evidence"])
+        if new_doc or (len(e["evidence"]) < 3 and not any(ev["text"] == t["evidence"] for ev in e["evidence"])):
             e["evidence"].append({"text": t["evidence"], "source": t["source"], "doc_id": t["doc_id"]})
         if t["doc_id"] not in e["docs"]:
             e["docs"].append(t["doc_id"])

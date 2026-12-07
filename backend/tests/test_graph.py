@@ -57,3 +57,14 @@ def test_deleting_a_document_prunes_only_its_facts():
     assert kg.is_stale() is True
     client.post("/api/graph/load-samples")
     assert kg.is_stale() is False
+
+
+def test_deleting_duplicate_keeps_evidence_for_remaining_copy():
+    text = "Maya Chen works at Nimbus Labs."
+    ids = [client.post("/api/rag/text", json={"text": text}).json()["doc_id"] for i in range(2)]
+    client.post("/api/graph/build", json={"extractor": "rules"})
+    client.delete(f"/api/rag/documents/{ids[0]}")
+    g = kg.get_graph()
+    assert g.number_of_edges() and all(d["evidence"] for *_, d in g.edges(data=True))
+    assert client.post("/api/graph/query", json={"question": "Where does Maya Chen work?"}).status_code == 200
+    client.delete(f"/api/rag/documents/{ids[1]}")
