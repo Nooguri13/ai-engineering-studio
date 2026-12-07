@@ -92,8 +92,9 @@ def rule_based_sql(question: str) -> str:
     bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
     limit = int((top or bottom).group(1)) if (top or bottom) else (None if timeline else 10)
     order = "1" if timeline else f"2 {'ASC' if bottom else 'DESC'}"
+    group = "c.id" if dim[0] == "customer" else "1"  # names aren't unique
     return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
-            f"GROUP BY 1 ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
+            f"GROUP BY {group} ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
 
 
 def extract_sql(text: str) -> str:

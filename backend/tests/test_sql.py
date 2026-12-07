@@ -67,3 +67,8 @@ def test_rules_reject_ratios_and_prefer_revenue_over_bare_orders():
 def test_same_result_handles_nulls():
     assert agent.same_result({"rows": [["a"], [None]]}, {"rows": [[None], ["a"]]})
     assert not agent.same_result({"rows": [["a"], [None]]}, {"rows": [["a"], ["b"]]})
+
+
+def test_customer_ranking_groups_by_id():
+    sql = agent.rule_based_sql("Top 5 customers by revenue")
+    assert "GROUP BY c.id" in sql and len(db.run_sql(sql)["rows"]) == 5
