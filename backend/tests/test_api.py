@@ -111,3 +111,5 @@ def test_rejects_unconfigured_local_model(monkeypatch):
     monkeypatch.setattr(get_settings(), "enable_local_llm", True)
     with pytest.raises(ValueError, match="Unknown local model"):
         list(stream_chat([{"role": "user", "content": "hi"}], "local:someone/huge-model"))
+    r = client.post("/api/llm/chat", json={"messages": [{"role": "user", "content": "hi"}], "model": "local:someone/huge-model"})
+    assert r.status_code == 400
