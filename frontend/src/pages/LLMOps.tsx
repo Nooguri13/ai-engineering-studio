@@ -98,7 +98,10 @@ export default function LLMOps() {
   const runAB = () => act(`A/B testing on ${items.length} questions…`, async () => setAb(await api.post<AB>('/llmops/abtest', { name, version_a: arms[0], version_b: arms[1], model })))
   const openTrace = (id: string) => act('Loading trace…', async () => setTrace(await api.get<Trace>(`/llmops/traces/${id}`)))
   const clearCache = () => act('Clearing cache…', () => api.del('/llmops/cache').then(() => {}))
-  useEffect(() => { if (current) setDraft(current.template) }, [current])
+  // Keyed on the template text, not the object: refresh() returns new objects and would wipe an unsaved draft.
+  const currentTemplate = current?.template
+  const currentVersion = current?.version
+  useEffect(() => { if (currentTemplate !== undefined) setDraft(currentTemplate) }, [name, currentVersion, currentTemplate])
 
   return (
     <div className="space-y-6">
