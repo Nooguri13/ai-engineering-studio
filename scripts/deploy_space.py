@@ -12,7 +12,7 @@ from huggingface_hub import HfApi
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = ["Dockerfile", ".dockerignore", "scripts/preload_models.py", "backend/requirements.txt",
-         "backend/app/**", "backend/sample_data/**", "frontend/**"]
+         "backend/app/**", "backend/sample_data/**", "frontend/**", "extension/**"]
 IGNORE = ["**/node_modules/**", "**/dist/**", "**/__pycache__/**", "**/.venv/**", "**/.env", "**/.env.*",
           "backend/data/**"]
 CARD = """---
@@ -47,7 +47,7 @@ def main():
     if args.private:  # create_repo leaves an existing Space's visibility unchanged
         api.update_repo_settings(args.space, repo_type="space", private=True)
     api.upload_folder(repo_id=args.space, repo_type="space", folder_path=ROOT, allow_patterns=FILES,
-                      ignore_patterns=IGNORE, delete_patterns=["backend/**", "frontend/**", "scripts/**"],
+                      ignore_patterns=IGNORE, delete_patterns=["backend/**", "frontend/**", "scripts/**", "extension/**"],
                       commit_message="Deploy AI Engineering Studio")
     api.upload_file(repo_id=args.space, repo_type="space", path_or_fileobj=CARD.format(repo=args.github_repo).encode(),
                     path_in_repo="README.md", commit_message="Update Space card")

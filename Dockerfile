@@ -19,6 +19,7 @@ COPY --chown=user scripts/preload_models.py /tmp/preload_models.py
 RUN python /tmp/preload_models.py
 COPY --chown=user backend/app ./app
 COPY --chown=user backend/sample_data ./sample_data
+COPY --chown=user extension /extension
 COPY --chown=user --from=web /web/dist ./static
 EXPOSE 7860
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
