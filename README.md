@@ -23,6 +23,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
+| Interpretability | Attention maps for every layer and head with head-role scores (previous-token, attention sink, entropy) and an induction-head finder; logit lens across all layers; SHAP Shapley-value explanations for the text classifiers (with a deletion faithfulness check) and TreeSHAP for the Isolation Forest anomaly detector | Attention heads, induction heads, logit lens, residual stream, SHAP, explanation faithfulness |
 | Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
 | LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
