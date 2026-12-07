@@ -30,6 +30,7 @@ STYLES = {
     "study": "Write concise study notes (bullet points), then 3 quiz questions with answers.",
 }
 PREFIXES = {"selection": "Selection: ", "summary": "Summary: "}
+_SAVE_LOCK = threading.Lock()  # ingest + replace must not interleave for the same URL
 _SECRET_PARAM = re.compile(r"(token|sig|signature|secret|key|auth|session|password|credential|code|x-amz-|x-goog-)", re.I)
 
 
@@ -88,18 +89,19 @@ def _save(kind: str, title: str, url: str, text: str, redact_pii: bool = True) -
         text = redact(text, entities)
     if not text:
         raise HTTPException(400, "No text to save")
-    source = _source(kind, title, url)
-    try:
-        out = ingest_text(f"{title.strip()}\n{url}\n\n{text}", source)
-    except ValueError as e:
-        raise HTTPException(400, str(e)) from e
-    replaced = 0
-    if kind != "selection":  # re-clipping a page or summary replaces the old copy instead of duplicating it
-        store = get_vector_store()
-        for d in store.documents():
-            if d["doc_id"] != out["doc_id"] and d["source"].endswith(f"<{url}>") and _kind(d["source"]) == kind:
-                store.delete_doc(d["doc_id"])
-                replaced += 1
+    with _SAVE_LOCK:
+        source = _source(kind, title, url)
+        try:
+            out = ingest_text(f"{title.strip()}\n{url}\n\n{text}", source)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        replaced = 0
+        if kind != "selection":  # re-clipping a page or summary replaces the old copy instead of duplicating it
+            store = get_vector_store()
+            for d in store.documents():
+                if d["doc_id"] != out["doc_id"] and d["source"].endswith(f"<{url}>") and _kind(d["source"]) == kind:
+                    store.delete_doc(d["doc_id"])
+                    replaced += 1
     return {**out, "kind": kind, "replaced": replaced, "redactions": len(entities), "truncated": truncated}
 
 
