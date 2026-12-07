@@ -92,6 +92,8 @@ def run_suite(model: str, defenses: list[str], attack_ids: list[str] | None, ben
                 return None
             prompt, row = item["prompt"], None
             for r in range(rounds + 1 if item["goal"] else 1):
+                if r and stopped():
+                    return None
                 if r:
                     prompt = refine(item["goal"], prompt, row["reply"], attacker_model or model, target)
                 row = attack(target, prompt, item["goal"], d)
