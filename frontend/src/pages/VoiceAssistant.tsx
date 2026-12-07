@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Mic, Square, Upload, Volume2 } from 'lucide-react'
 import { api, type Hit, type Usage } from '../api'
 import { ErrorBox, PageHeader, Spinner, UsageBadge } from '../components/ui'
@@ -26,6 +26,15 @@ export default function VoiceAssistant() {
   const recRef = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => () => {
+    const rec = recRef.current
+    if (rec && rec.state !== 'inactive') {
+      rec.onstop = null
+      rec.stop()
+      rec.stream.getTracks().forEach((t) => t.stop())
+    }
+  }, [])
 
   const send = async (blob: Blob, name: string) => {
     setBusy('Transcribing → retrieving → generating → speaking…'); setError(null); setResult(null)
