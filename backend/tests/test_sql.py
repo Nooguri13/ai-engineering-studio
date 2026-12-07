@@ -72,3 +72,11 @@ def test_same_result_handles_nulls():
 def test_customer_ranking_groups_by_id():
     sql = agent.rule_based_sql("Top 5 customers by revenue")
     assert "GROUP BY c.id" in sql and len(db.run_sql(sql)["rows"]) == 5
+
+
+def test_customer_counts_include_non_purchasers():
+    total = db.run_sql(agent.rule_based_sql("How many customers do we have?"))["rows"][0][0]
+    assert total == 150
+    de = db.run_sql(agent.rule_based_sql("How many customers in Germany?"))["rows"][0][0]
+    assert de == db.run_sql("SELECT COUNT(*) FROM customers WHERE country = 'Germany'")["rows"][0][0]
+    assert "o.status" in agent.rule_based_sql("How many customers bought in 2025?")

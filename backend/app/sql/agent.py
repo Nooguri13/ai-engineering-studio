@@ -74,6 +74,8 @@ def rule_based_sql(question: str) -> str:
                          "average order value (no rates, shares or anti-joins). Pick an LLM to ask anything else.")
     if metric[0] == "customers":
         dims = [d for d in dims if d[0] != "customer"]
+        if all(d[0] in ("country", "segment") for d in dims) and not re.search(r"\b(20\d\d|orders?|bought|purchas\w*|spent)\b", q):
+            return _customers_only(q, dims)
     where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
     if m := re.search(r"\b(20\d\d)\b", q):
         where.append(f"strftime('%Y', o.order_date) = '{m.group(1)}'")
@@ -95,6 +97,16 @@ def rule_based_sql(question: str) -> str:
     group = "c.id" if dim[0] == "customer" else "1"  # names aren't unique
     return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
             f"GROUP BY {group} ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
+
+
+def _customers_only(q: str, dims: list[tuple[str, str]]) -> str:
+    """Customer counts come from the customers table, so people without orders are counted too."""
+    where = [f"c.country = '{c}'" for c, _ in db.COUNTRIES if c.lower() in q]
+    where_sql = f" WHERE {' AND '.join(where)}" if where else ""
+    if not dims:
+        return f"SELECT COUNT(*) AS customers FROM customers c{where_sql}"
+    return (f"SELECT {dims[0][1]} AS {dims[0][0]}, COUNT(*) AS customers FROM customers c{where_sql} "
+            "GROUP BY 1 ORDER BY 2 DESC")
 
 
 def extract_sql(text: str) -> str:
