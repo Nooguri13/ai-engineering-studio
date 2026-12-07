@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Braces, ScanText, GraduationCap, HeartHandshake,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, MousePointerClick, LogOut, Braces, ScanText, GraduationCap, HeartHandshake,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -15,6 +15,7 @@ import ModelArena from './pages/ModelArena'
 import PromptLab from './pages/PromptLab'
 import Agent from './pages/Agent'
 import MultiAgent from './pages/MultiAgent'
+import BrowserAgent from './pages/BrowserAgent'
 import Classifier from './pages/Classifier'
 import Recommendations from './pages/Recommendations'
 import Anomaly from './pages/Anomaly'
@@ -49,6 +50,7 @@ const PAGES = [
   { id: 'extension', label: 'Browser Extension', icon: Puzzle, el: BrowserExtension, group: 'Generative AI' },
   { id: 'sql', label: 'Text-to-SQL', icon: Table2, el: TextToSQL, group: 'Generative AI' },
   { id: 'multiagent', label: 'Multi-agent + MCP', icon: Users, el: MultiAgent, group: 'Generative AI' },
+  { id: 'browser-agent', label: 'Browser Agent', icon: MousePointerClick, el: BrowserAgent, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },

@@ -24,9 +24,9 @@ export const api = {
 }
 
 /** Consume a Server-Sent Events stream from a POST endpoint. */
-export async function streamSSE(path: string, body: unknown, on: (event: string, data: unknown) => void) {
+export async function streamSSE(path: string, body: unknown, on: (event: string, data: unknown) => void, signal?: AbortSignal) {
   const res = await fetch(`/api${path}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal,
   })
   if (!res.ok || !res.body) throw new Error(`Request failed: ${res.status}`)
   const reader = res.body.getReader()
