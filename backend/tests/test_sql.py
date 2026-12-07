@@ -100,3 +100,12 @@ def test_rule_based_status_metric_boundaries_and_default_top():
     assert rule_based_sql("Top customers by revenue").endswith("LIMIT 10")
     assert same_result({"rows": [["a", 12.3]]}, {"rows": [["a", 12.34]]})
     assert not same_result({"rows": [["a", 10.01]]}, {"rows": [["a", 10.04]]})
+
+
+def test_refunded_customers_and_ranked_months():
+    from app.sql.agent import rule_based_sql
+    sql = rule_based_sql("How many customers had a payment refunded?")
+    assert "o.status = 'refunded'" in sql and "FROM customers c" not in sql
+    sql = rule_based_sql("Top monthly revenue")
+    assert "ORDER BY 2 DESC LIMIT 10" in sql
+    assert "ORDER BY 1" in rule_based_sql("Revenue by month")
