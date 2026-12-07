@@ -69,14 +69,17 @@ def save(rid: str, meta: dict, idx: dict) -> dict:
         langs[c["language"]] = langs.get(c["language"], 0) + 1
     meta = {**meta, "id": rid, "files": len(idx["files"]), "chunks": len(idx["chunks"]), "languages": langs,
             "lines": sum(t.count("\n") + 1 for t in idx["files"].values()), "indexed_at": time.time()}
-    (tmp / "files.json").write_text(json.dumps(idx["files"]))
-    (tmp / "chunks.json").write_text(json.dumps(idx["chunks"]))
-    np.save(tmp / "emb.npy", idx["emb"])
-    (tmp / "meta.json").write_text(json.dumps(meta))
-    with _lock:
-        shutil.rmtree(d, ignore_errors=True)
-        tmp.rename(d)
-        _cache.pop((user_scope(), rid), None)
+    try:
+        (tmp / "files.json").write_text(json.dumps(idx["files"]))
+        (tmp / "chunks.json").write_text(json.dumps(idx["chunks"]))
+        np.save(tmp / "emb.npy", idx["emb"])
+        (tmp / "meta.json").write_text(json.dumps(meta))
+        with _lock:
+            shutil.rmtree(d, ignore_errors=True)
+            tmp.rename(d)
+            _cache.pop((user_scope(), rid), None)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     return meta
 
 
