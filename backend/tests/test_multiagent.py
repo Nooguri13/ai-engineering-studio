@@ -117,3 +117,9 @@ def test_grounding_counts_numbers():
     assert grounding("6*7 = 42", obs) == 1.0
     assert grounding("The answer is 99", obs) < 0.5
     assert grounding("6*7 is 42 [1].", obs) == 1.0
+
+
+def test_grounding_accepts_percentages_of_fractions():
+    from app.multiagent.graph import grounding
+    obs = [{"result": {"scores": [{"label": "positive", "score": 0.8734}]}}]
+    assert grounding("Sentiment: positive (87%)", obs) == 1.0

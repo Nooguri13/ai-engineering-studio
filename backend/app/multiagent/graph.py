@@ -173,7 +173,9 @@ def grounding(draft: str, obs: list[dict]) -> float:
         words = [w.strip(".") for w in re.findall(r"[a-z0-9.]+", text.lower())]
         return [w[:6] for w in words if w not in _STOP and (len(w) > 2 or w.isdigit())]
     words = stems(re.sub(r"\[\d+\]", " ", draft))  # citation markers aren't claims
-    ev = set(stems(json.dumps([o["result"] for o in obs], default=str)))
+    raw = json.dumps([o["result"] for o in obs], default=str)
+    ev = set(stems(raw))
+    ev |= {str(round(float(f) * 100)) for f in re.findall(r"\b0\.\d+|\b1\.0\b", raw)}  # 0.87 supports "87%"
     return sum(w in ev for w in words) / len(words) if words else 0.0
 
 
