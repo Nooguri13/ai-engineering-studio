@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.routers import audio, clipper, evals, finetune, graph, llm, ml, rag, rag_advanced, sql, system, vision, voice
+from app.routers import audio, clipper, evals, finetune, forecast, graph, llm, ml, rag, rag_advanced, sql, system, vision, voice
 
 app = FastAPI(
     title="AI Engineering Studio",
@@ -13,7 +13,7 @@ app = FastAPI(
 app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"], expose_headers=["X-TTS-Model", "X-TTS-Latency-Ms"])
 
-for r in (system, rag, llm, ml, audio, evals, finetune, vision, voice, clipper, rag_advanced, graph, sql):
+for r in (system, rag, llm, ml, audio, evals, finetune, vision, voice, clipper, rag_advanced, graph, sql, forecast):
     app.include_router(r.router)
 
 if (static := get_settings().static_dir) and static.is_dir():
