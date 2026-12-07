@@ -2,13 +2,12 @@ import json
 import re
 from types import SimpleNamespace
 
-import pytest
-from fastapi.testclient import TestClient
-
 import app.browser.agent as ag
+import pytest
 from app.browser.sites import DemoWeb, flights_for
 from app.browser.tasks import BY_ID
 from app.main import app
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
 
@@ -104,7 +103,7 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
 
     monkeypatch.setattr(ag, "_resolve_public", resolve)
     try:
-        final, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/ok", {"Cookie": "a=1"}, None)
+        _, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/ok", {"Cookie": "a=1"}, None)
         assert status == 200 and body == f"host=public.test:{port}".encode()
         with pytest.raises(ag.Blocked, match="internal.test"):
             ag.fetch_public("GET", f"http://public.test:{port}/hop", {}, None)
