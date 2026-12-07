@@ -24,6 +24,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
 | Evals & Guardrails | PII redaction, prompt-injection blocking, sentence-level hallucination check, LLM-as-judge, golden-set benchmark | LLM evaluation, hit rate / MRR, responsible AI |
 | Fine-tuning Lab | LoRA-train SmolLM2-135M or Qwen 0.5B on CPU; loss curve, before/after accuracy, base vs fine-tuned comparison | Fine-tuning, LoRA / PEFT, hyperparameters, training cost |
+| Distillation | A teacher LLM writes labelled support tickets; length, duplicate, test-leak and label-agreement filters; a 135M student is LoRA-trained on them and scored next to the teacher on 48 real tickets | Knowledge distillation, synthetic data, decontamination, teacher/student |
 | LLMOps | Versioned prompts with production/staging labels and diffs, traced LLM calls with a span waterfall, exact + semantic cache, offline A/B tests with bootstrap confidence intervals | Observability, prompt management, caching, experimentation |
 | Classification | Zero-shot labels, or train your own classifier on embeddings and get metrics | Pre-trained models, training, transfer learning |
 | Recommendations | Likes and dislikes feed a hybrid recommender, plus semantic search | Content-based + popularity hybrid, cold start |
@@ -137,7 +138,7 @@ Backend tests cover every module: RAG, advanced retrieval, GraphRAG, Text-to-SQL
 9. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
 10. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`. Next, Multi-agent + MCP: add a tool to `backend/app/multiagent/tools.py` and it appears in the agents and to MCP clients.
 11. **Browser**: Browser Extension page, then `extension/` (MV3 popup, service worker, `chrome.scripting`) and `backend/app/routers/clipper.py` (map-reduce summaries).
-12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers.
+12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers. Then let a bigger model write the training data in Distillation.
 13. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
 14. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
 15. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
