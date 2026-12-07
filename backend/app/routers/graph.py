@@ -50,7 +50,8 @@ class BenchReq(BaseModel):
 
 
 def _needs_build():
-    if kg.get_graph() is None:
+    g = kg.get_graph()
+    if g is None or g.number_of_edges() == 0:
         kg.build()
 
 
