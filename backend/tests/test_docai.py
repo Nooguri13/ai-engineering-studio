@@ -69,6 +69,7 @@ def test_api_samples_kb_and_errors():
     assert kb.status_code == 200, kb.text
     assert client.post(f"/api/docai/docs/{doc['id']}/kb").status_code == 409
     client.delete(f"/api/rag/documents/{kb.json()['doc_id']}")
+    assert client.get(f"/api/docai/docs/{doc['id']}").json()["kb_doc_id"] is None  # can be added again
     assert client.delete(f"/api/docai/docs/{doc['id']}").json() == {"ok": True}
     assert client.get(f"/api/docai/docs/{doc['id']}").status_code == 404
     assert client.get("/api/docai/docs/../../etc").status_code == 404

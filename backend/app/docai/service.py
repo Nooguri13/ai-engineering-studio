@@ -80,14 +80,27 @@ def analyze(name: str, data: bytes, ocr: str = "auto") -> dict:
     return result
 
 
+def _kb_ids() -> set[str]:
+    from app.rag.vectorstore import get_vector_store
+
+    return {d["doc_id"] for d in get_vector_store().documents()}
+
+
+def _fresh(r: dict, kb: set[str]) -> dict:
+    """Forget the knowledge-base link once that document was deleted from the knowledge base."""
+    if r["kb_doc_id"] and r["kb_doc_id"] not in kb:
+        r["kb_doc_id"] = None
+    return r
+
+
 def load(doc_id: str) -> dict:
-    return json.loads((doc_path(doc_id) / "result.json").read_text())
+    return _fresh(json.loads((doc_path(doc_id) / "result.json").read_text()), _kb_ids())
 
 
 def list_docs() -> list[dict]:
-    out = []
+    out, kb = [], _kb_ids()
     for f in docs_dir().glob("*/result.json"):
-        r = json.loads(f.read_text())
+        r = _fresh(json.loads(f.read_text()), kb)
         out.append({k: r[k] for k in ("id", "name", "kind", "created", "stats", "kb_doc_id")})
     return sorted(out, key=lambda r: r["created"], reverse=True)
 
@@ -140,11 +153,10 @@ def kb_chunks(result: dict) -> list[tuple[str, dict]]:
 
 def add_to_kb(doc_id: str) -> dict:
     from app.rag.ingest import ingest_chunks
-    from app.rag.vectorstore import get_vector_store
 
     d = doc_path(doc_id)
     result = load(doc_id)
-    if result["kb_doc_id"] and any(x["doc_id"] == result["kb_doc_id"] for x in get_vector_store().documents()):
+    if result["kb_doc_id"]:
         raise FileExistsError("This document is already in the knowledge base")
     chunks = kb_chunks(result)
     out = ingest_chunks([c for c, _ in chunks], [m for _, m in chunks], result["name"], result["markdown"])
