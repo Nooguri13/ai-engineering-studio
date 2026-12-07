@@ -1,9 +1,11 @@
 """Backend for the Chrome extension: save web pages into the knowledge base, summarize and ask questions about them."""
 import io
 import re
+import threading
 import zipfile
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
@@ -28,6 +30,14 @@ STYLES = {
     "study": "Write concise study notes (bullet points), then 3 quiz questions with answers.",
 }
 PREFIXES = {"selection": "Selection: ", "summary": "Summary: "}
+_SECRET_PARAM = re.compile(r"(token|sig|signature|secret|key|auth|session|password|credential|code|x-amz-|x-goog-)", re.I)
+
+
+def clean_url(url: str) -> str:
+    """Drop query parameters that look like credentials (signed URLs, OAuth codes) before storing the URL."""
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _SECRET_PARAM.search(k)]
+    return urlunsplit(parts._replace(query=urlencode(query), fragment=""))
 
 
 class PageIn(BaseModel):
@@ -69,6 +79,7 @@ def _kind(source: str) -> str:
 
 
 def _save(kind: str, title: str, url: str, text: str, redact_pii: bool = True) -> dict:
+    url = clean_url(url)
     text = text.strip()
     truncated = len(text) > MAX_SAVE_CHARS
     text = text[:MAX_SAVE_CHARS]

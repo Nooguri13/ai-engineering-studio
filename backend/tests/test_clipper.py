@@ -73,3 +73,10 @@ def test_extension_zip_is_valid_mv3():
     for f in [manifest["background"]["service_worker"], manifest["action"]["default_popup"], manifest["options_page"],
               *manifest["icons"].values()]:
         assert f"ai-studio-clipper/{f}" in names
+
+
+def test_signed_url_params_are_not_stored():
+    signed = "https://files.example.com/doc?id=7&X-Amz-Signature=abc123&token=secret#part"
+    r = client.post("/api/clipper/page", json={"url": signed, "title": "Signed doc", "text": ARTICLE}).json()
+    assert "abc123" not in r["source"] and "secret" not in r["source"]
+    assert _clips("https://files.example.com/doc?id=7")
