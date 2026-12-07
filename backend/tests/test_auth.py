@@ -1,0 +1,112 @@
+import time
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.testclient import TestClient
+
+from app.config import get_settings
+from app.core import auth
+from app.main import app
+
+URL = "https://proj.supabase.co"
+SECRET = "test-secret-that-is-long-enough-for-hs256"
+
+
+@pytest.fixture
+def client():
+    s = get_settings()
+    saved = s.auth_mode, s.supabase_url, s.supabase_jwt_secret, s.supabase_anon_key, s.auth_daily_model_calls
+    s.auth_mode, s.supabase_url, s.supabase_jwt_secret, s.supabase_anon_key = "supabase", URL, SECRET, "anon-pub"
+    yield TestClient(app)
+    s.auth_mode, s.supabase_url, s.supabase_jwt_secret, s.supabase_anon_key, s.auth_daily_model_calls = saved
+
+
+def token(sub: str, key=SECRET, alg="HS256", **over) -> str:
+    claims = {"sub": sub, "email": f"{sub}@example.com", "aud": "authenticated", "role": "authenticated",
+              "iss": f"{URL}/auth/v1", "exp": int(time.time()) + 3600, **over}
+    return jwt.encode(claims, key, algorithm=alg, headers={"kid": "k1"} if alg != "HS256" else None)
+
+
+def hdr(sub: str, **kw) -> dict:
+    return {"Authorization": f"Bearer {token(sub, **kw)}"}
+
+
+def test_sign_in_required_and_public_paths(client):
+    assert client.get("/api/health").status_code == 200
+    cfg = client.get("/api/auth/config").json()
+    assert cfg == {"enabled": True, "supabase_url": URL, "anon_key": "anon-pub"}
+    r = client.get("/api/system")
+    assert r.status_code == 401 and r.headers["www-authenticate"] == "Bearer"
+    assert client.get("/api/system", headers=hdr("alice")).status_code == 200
+    me = client.get("/api/auth/me", headers=hdr("alice")).json()
+    assert me["user"]["id"] == "alice" and me["user"]["email"] == "alice@example.com"
+    # CORS preflight is not blocked
+    pre = client.options("/api/system", headers={"Origin": "http://localhost:5173",
+                                                 "Access-Control-Request-Method": "GET"})
+    assert pre.status_code == 200
+
+
+@pytest.mark.parametrize("bad", [
+    {"key": "wrong-secret-wrong-secret-wrong-secret"},
+    {"aud": "anon"},
+    {"iss": "https://evil.supabase.co/auth/v1"},
+    {"exp": int(time.time()) - 3600},
+    {"role": "anon"},
+])
+def test_invalid_tokens_rejected(client, bad):
+    assert client.get("/api/system", headers=hdr("alice", **bad)).status_code == 401
+    assert client.get("/api/system", headers={"Authorization": "Bearer not-a-jwt"}).status_code == 401
+
+
+def test_asymmetric_jwks_tokens(client, monkeypatch):
+    priv = ec.generate_private_key(ec.SECP256R1())
+
+    class Jwks:
+        def get_signing_key_from_jwt(self, _):
+            return type("K", (), {"key": priv.public_key()})()
+
+    monkeypatch.setattr(auth, "_jwks", lambda url: Jwks())
+    assert client.get("/api/auth/me", headers=hdr("bob", key=priv, alg="ES256")).json()["user"]["id"] == "bob"
+    other = ec.generate_private_key(ec.SECP256R1())
+    assert client.get("/api/auth/me", headers=hdr("bob", key=other, alg="ES256")).status_code == 401
+    # unsigned tokens are rejected
+    assert client.get("/api/auth/me", headers=hdr("bob", alg="none", key=None)).status_code == 401
+
+
+def test_documents_and_usage_are_private(client):
+    a, b = hdr("alice"), hdr("bob")
+    r = client.post("/api/rag/text", json={"text": "Alice's private note: the vault code is 4471.",
+                                           "source": "alice-note"}, headers=a)
+    assert r.status_code == 200
+    docs_a = client.get("/api/rag/documents", headers=a).json()
+    doc = next(d for d in (docs_a if isinstance(docs_a, list) else docs_a["documents"]) if d["source"] == "alice-note")
+    docs_b = client.get("/api/rag/documents", headers=b).json()
+    assert "alice-note" not in str(docs_b)
+    hits = client.post("/api/rag/search", json={"query": "vault code", "k": 4}, headers=b).json()
+    assert "4471" not in str(hits)
+    assert "4471" in str(client.post("/api/rag/search", json={"query": "vault code"}, headers=a).json())
+    client.delete(f"/api/rag/documents/{doc['doc_id']}", headers=b)  # bob can't delete alice's doc
+    assert "alice-note" in str(client.get("/api/rag/documents", headers=a).json())
+
+    msg = {"messages": [{"role": "user", "content": "hi"}], "model": "echo:extractive"}
+    assert client.post("/api/llm/chat", json=msg, headers=a).status_code == 200
+    assert client.get("/api/costs/usage", headers=b).json()["total_calls"] == 0
+    assert client.get("/api/costs/usage", headers=a).json()["total_calls"] >= 1
+
+
+def test_daily_quota_per_user(client):
+    get_settings().auth_daily_model_calls = 2
+    msg = {"messages": [{"role": "user", "content": "hi"}], "model": "echo:extractive"}
+    for _ in range(2):
+        assert client.post("/api/llm/chat", json=msg, headers=hdr("carol")).status_code == 200
+    r = client.post("/api/llm/chat", json=msg, headers=hdr("carol"))
+    assert r.status_code == 429 and "Daily limit" in r.json()["detail"]
+    assert client.post("/api/llm/chat", json=msg, headers=hdr("dave")).status_code == 200
+
+
+def test_auth_off_is_single_user():
+    assert get_settings().auth_mode == "off"
+    c = TestClient(app)
+    assert c.get("/api/system").status_code == 200
+    assert c.get("/api/auth/config").json()["enabled"] is False

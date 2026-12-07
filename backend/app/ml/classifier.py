@@ -10,6 +10,7 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.model_selection import train_test_split
 
 from app.config import get_settings
+from app.core.auth import user_scope
 from app.providers.embeddings import embed_texts
 
 
@@ -25,9 +26,14 @@ def zero_shot(text: str, labels: list[str]) -> list[dict]:
 def _model_path(name: str):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", name):
         raise ValueError("Model name may only contain letters, digits, '-' and '_'")
-    d = get_settings().data_dir / "models"
-    d.mkdir(exist_ok=True)
+    d = _models_dir()
+    d.mkdir(parents=True, exist_ok=True)
     return d / f"{name}.joblib"
+
+
+def _models_dir():
+    uid = user_scope()
+    return get_settings().data_dir / "models" / (f"users/{uid}" if uid else "")
 
 
 def train(name: str, texts: list[str], labels: list[str]) -> dict:
@@ -73,5 +79,5 @@ def predict(name: str, texts: list[str]) -> list[dict]:
 
 
 def list_models() -> list[str]:
-    d = get_settings().data_dir / "models"
+    d = _models_dir()
     return sorted(p.stem for p in d.glob("*.joblib")) if d.exists() else []

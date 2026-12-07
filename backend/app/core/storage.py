@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from app.config import get_settings
+from app.core.auth import user_scope
 
 
 class SQLiteStore:
@@ -18,7 +19,7 @@ class SQLiteStore:
         self.conn.commit()
 
     def insert(self, collection: str, doc: dict[str, Any]) -> None:
-        doc = {"ts": time.time(), **doc}
+        doc = _stamp(doc)
         with self._lock:
             self.conn.execute(
                 "INSERT INTO events (collection, ts, doc) VALUES (?, ?, ?)",
@@ -29,14 +30,30 @@ class SQLiteStore:
     def find(self, collection: str, limit: int = 1000) -> list[dict[str, Any]]:
         with self._lock:
             rows = self.conn.execute(
-                "SELECT doc FROM events WHERE collection=? ORDER BY ts DESC LIMIT ?", (collection, limit)
+                f"SELECT doc FROM events WHERE collection=?{self._user_sql()} ORDER BY ts DESC LIMIT ?",
+                (collection, *self._user_arg(), limit),
             ).fetchall()
         return [json.loads(r[0]) for r in rows]
 
+    def count(self, collection: str, since: float = 0) -> int:
+        with self._lock:
+            return self.conn.execute(f"SELECT COUNT(*) FROM events WHERE collection=? AND ts>=?{self._user_sql()}",
+                                     (collection, since, *self._user_arg())).fetchone()[0]
+
     def clear(self, collection: str) -> None:
         with self._lock:
-            self.conn.execute("DELETE FROM events WHERE collection=?", (collection,))
+            self.conn.execute(f"DELETE FROM events WHERE collection=?{self._user_sql()}",
+                              (collection, *self._user_arg()))
             self.conn.commit()
+
+    @staticmethod
+    def _user_sql() -> str:
+        return " AND json_extract(doc, '$.owner_id') = ?" if user_scope() else ""
+
+    @staticmethod
+    def _user_arg() -> tuple:
+        uid = user_scope()
+        return (uid,) if uid else ()
 
 
 class MongoStore:
@@ -46,14 +63,27 @@ class MongoStore:
         self.db = MongoClient(uri, serverSelectionTimeoutMS=3000)[db]
 
     def insert(self, collection: str, doc: dict[str, Any]) -> None:
-        self.db[collection].insert_one({"ts": time.time(), **doc})
+        self.db[collection].insert_one(_stamp(doc))
 
     def find(self, collection: str, limit: int = 1000) -> list[dict[str, Any]]:
-        cur = self.db[collection].find({}, {"_id": 0}).sort("ts", -1).limit(limit)
+        cur = self.db[collection].find(_user_filter(), {"_id": 0}).sort("ts", -1).limit(limit)
         return list(cur)
 
+    def count(self, collection: str, since: float = 0) -> int:
+        return self.db[collection].count_documents({**_user_filter(), "ts": {"$gte": since}})
+
     def clear(self, collection: str) -> None:
-        self.db[collection].delete_many({})
+        self.db[collection].delete_many(_user_filter())
+
+
+def _stamp(doc: dict[str, Any]) -> dict[str, Any]:
+    uid = user_scope()
+    return {"ts": time.time(), **doc, **({"owner_id": uid} if uid else {})}
+
+
+def _user_filter() -> dict[str, str]:
+    uid = user_scope()
+    return {"owner_id": uid} if uid else {}
 
 
 _store = None

@@ -3,7 +3,20 @@ import uuid
 from typing import Any
 
 from app.config import get_settings
+from app.core.auth import user_scope
 from app.providers.embeddings import embed_texts, get_embedder
+
+
+def _owned(metadatas: list[dict]) -> list[dict]:
+    uid = user_scope()
+    return [{**m, "owner_id": uid} for m in metadatas] if uid else metadatas
+
+
+def _chroma_where(where: dict | None) -> dict | None:
+    uid = user_scope()
+    if not uid:
+        return where or None
+    return {"$and": [{"owner_id": uid}, where]} if where else {"owner_id": uid}
 
 
 class ChromaStore:
@@ -20,21 +33,22 @@ class ChromaStore:
     def add(self, texts: list[str], metadatas: list[dict]) -> list[str]:
         ids = [str(uuid.uuid4()) for _ in texts]
         vecs = embed_texts(texts).tolist()
-        self.col.add(ids=ids, documents=texts, metadatas=metadatas, embeddings=vecs)
+        self.col.add(ids=ids, documents=texts, metadatas=_owned(metadatas), embeddings=vecs)
         return ids
 
     def search(self, query: str, k: int, where: dict | None = None) -> list[dict[str, Any]]:
-        if self.col.count() == 0:
+        n = self.count()
+        if n == 0:
             return []
         qv = embed_texts([query]).tolist()
-        res = self.col.query(query_embeddings=qv, n_results=min(k, self.col.count()), where=where or None)
+        res = self.col.query(query_embeddings=qv, n_results=min(k, n), where=_chroma_where(where))
         return [
             {"id": i, "text": d, "metadata": m, "score": round(1 - dist, 4)}
             for i, d, m, dist in zip(res["ids"][0], res["documents"][0], res["metadatas"][0], res["distances"][0])
         ]
 
     def documents(self) -> list[dict]:
-        got = self.col.get(include=["metadatas"])
+        got = self.col.get(where=_chroma_where(None), include=["metadatas"])
         docs: dict[str, dict] = {}
         for m in got["metadatas"]:
             d = docs.setdefault(m["doc_id"], {"doc_id": m["doc_id"], "source": m["source"],
@@ -43,15 +57,17 @@ class ChromaStore:
         return list(docs.values())
 
     def all_chunks(self) -> list[dict]:
-        got = self.col.get(include=["metadatas", "documents", "embeddings"])
+        got = self.col.get(where=_chroma_where(None), include=["metadatas", "documents", "embeddings"])
         return [{"text": d, "metadata": m, "embedding": e}
                 for d, m, e in zip(got["documents"], got["metadatas"], got["embeddings"])]
 
     def delete_doc(self, doc_id: str) -> None:
-        self.col.delete(where={"doc_id": doc_id})
+        self.col.delete(where=_chroma_where({"doc_id": doc_id}))
 
     def count(self) -> int:
-        return self.col.count()
+        if not user_scope():
+            return self.col.count()
+        return len(self.col.get(where=_chroma_where(None), include=[])["ids"])
 
 
 class SupabaseStore:
@@ -67,19 +83,19 @@ class SupabaseStore:
     def add(self, texts: list[str], metadatas: list[dict]) -> list[str]:
         vecs = embed_texts(texts).tolist()
         rows = [{"id": str(uuid.uuid4()), "content": t, "metadata": m, "embedding": v}
-                for t, m, v in zip(texts, metadatas, vecs)]
+                for t, m, v in zip(texts, _owned(metadatas), vecs)]
         self.client.table("documents").insert(rows).execute()
         return [r["id"] for r in rows]
 
     def search(self, query: str, k: int, where: dict | None = None) -> list[dict[str, Any]]:
         qv = embed_texts([query])[0].tolist()
         res = self.client.rpc("match_documents", {"query_embedding": qv, "match_count": k,
-                                                  "filter": where or {}}).execute()
+                                                  "filter": {**(where or {}), **self._mine()}}).execute()
         return [{"id": r["id"], "text": r["content"], "metadata": r["metadata"],
                  "score": round(r["similarity"], 4)} for r in res.data]
 
     def documents(self) -> list[dict]:
-        res = self.client.table("documents").select("metadata").execute()
+        res = self._scoped(self.client.table("documents").select("metadata")).execute()
         docs: dict[str, dict] = {}
         for r in res.data:
             m = r["metadata"]
@@ -91,16 +107,26 @@ class SupabaseStore:
     def all_chunks(self) -> list[dict]:
         import json
 
-        res = self.client.table("documents").select("content,metadata,embedding").execute()
+        res = self._scoped(self.client.table("documents").select("content,metadata,embedding")).execute()
         return [{"text": r["content"], "metadata": r["metadata"],
                  "embedding": json.loads(r["embedding"]) if isinstance(r["embedding"], str) else r["embedding"]}
                 for r in res.data]
 
     def delete_doc(self, doc_id: str) -> None:
-        self.client.table("documents").delete().eq("metadata->>doc_id", doc_id).execute()
+        self._scoped(self.client.table("documents").delete().eq("metadata->>doc_id", doc_id)).execute()
 
     def count(self) -> int:
-        return self.client.table("documents").select("id", count="exact").execute().count or 0
+        return self._scoped(self.client.table("documents").select("id", count="exact")).execute().count or 0
+
+    @staticmethod
+    def _mine() -> dict:
+        uid = user_scope()
+        return {"owner_id": uid} if uid else {}
+
+    @staticmethod
+    def _scoped(q):
+        uid = user_scope()
+        return q.eq("metadata->>owner_id", uid) if uid else q
 
 
 _store = None

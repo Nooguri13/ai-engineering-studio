@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 
 from app.config import get_settings
 from app.core.costs import count_tokens, estimate_cost
+from app.core.auth import check_quota
 from app.core.storage import log_usage
 
 
@@ -136,6 +137,7 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
     s = get_settings()
     model_id = model_id or default_model()
     provider, _, name = model_id.partition(":")
+    check_quota()
     start = time.perf_counter()
     out: list[str] = []
 
