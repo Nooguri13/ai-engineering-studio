@@ -51,7 +51,7 @@ def parse_csv(raw: bytes) -> dict:
     df = df.reindex(pd.date_range(df.index.min(), df.index.max()).date).ffill()  # forward-fill: no future values leak into backtest training windows
     if not 30 <= len(df) <= 5000:
         raise ValueError(f"Need between 30 and 5000 days of data, got {len(df)}.")
-    return {"name": f"{num_col} (uploaded)", "dates": [d.isoformat() for d in df.index], "values": df.round(4).tolist()}
+    return {"name": f"{num_col} (uploaded)", "dates": [d.isoformat() for d in df.index], "values": df.astype(float).tolist()}
 
 
 def _holt_winters_fit(y: np.ndarray, m: int, a: float, b: float, g: float):
