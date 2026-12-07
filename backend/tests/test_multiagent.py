@@ -123,5 +123,7 @@ def test_grounding_accepts_percentages_of_fractions():
     from app.multiagent.graph import grounding
     obs = [{"result": {"scores": [{"label": "positive", "score": 0.8734}]}}]
     assert grounding("positive (87%)", obs) == 1.0
+    assert grounding("positive (87 %)", obs) == 1.0
+    assert grounding("10 % 3 = 1", [{"result": {"expression": "10 % 3", "value": 1}}]) == 1.0
     assert grounding("positive 87", obs) < 1.0
     assert grounding("87%", [{"result": {"value": -0.87}}]) == 0.0
