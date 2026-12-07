@@ -160,7 +160,7 @@ def test_embedding_usage_does_not_count_toward_quota(client, monkeypatch):
     from app.core.storage import get_store, log_usage
 
     monkeypatch.setattr(auth.get_settings(), "auth_daily_model_calls", 1)
-    token = auth._user.set({"sub": "emb-user"})
+    token = auth._user.set({"id": "emb-user"})
     try:
         log_usage("embeddings", "text-embedding-3-small", "openai", 10, 0, 0.0, 1.0)
         with auth.quota_slot():
