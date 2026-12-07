@@ -187,3 +187,16 @@ def test_review_fixes():
     schema = {"type": "object", "required": ["a"], "properties": {"a": {"type": "string"}, "b": {"type": "integer"}}}
     value = {"a": "x", "b": None}
     assert engine.drop_strict_nulls(value, schema) == ["$.b"] and value == {"a": "x"}
+
+
+def test_review_fixes_round2():
+    with pytest.raises(ValueError, match="patternProperties"):
+        check_schema({"type": "object", "patternProperties": {"^a": {"type": "string"}}})
+    for text in ("NaN", '{"a": Infinity}'):
+        with pytest.raises(ValueError):
+            extract_json(text)
+    slow = {"not": {"type": "string", "pattern": "^(a|a)*$"}}
+    assert "took too long" in validate("a" * 40 + "b", slow)[0]["message"]
+    schema = {"type": "object", "properties": {"n": {"anyOf": [{"type": "string"}, {"type": "null"}]}}}
+    value = {"n": None}
+    assert engine.drop_strict_nulls(value, schema) == [] and value == {"n": None}
