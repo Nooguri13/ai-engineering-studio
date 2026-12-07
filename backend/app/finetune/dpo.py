@@ -27,7 +27,7 @@ CONCISE_WORDS = 15
 
 def _has_answer(reference: str, output: str) -> bool:
     """At least half of the reference answer's content words appear in the output."""
-    words = lambda t: set(re.findall(r"[a-z0-9]+", t.lower().replace(",", "")))  # noqa: E731
+    words = lambda t: set(re.findall(r"[^\W_]+", t.lower().replace(",", "")))  # noqa: E731
     ref = {w for w in words(reference) if len(w) > 3 or w.isdigit()} or words(reference)
     if not ref:  # symbol-only answer such as "+" or "π": require it verbatim
         return bool(reference.strip()) and reference.strip() in output
