@@ -5,9 +5,8 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.core.auth import AuthError, AuthMiddleware, QuotaExceeded
-from app.routers import (agents, audio, auth, clipper, evals, finetune, forecast, graph, llm, llmops, ml, optimize, rag,
-                         rag_advanced, sql, structured, system, vision, voice)
-from app.routers import (agents, audio, auth, clipper, distill, docai, evals, finetune, forecast, graph, llm, llmops, ml, optimize, rag,
+from app.routers import (agents, audio, auth, clipper, distill, docai, evals, finetune, forecast, graph, llm, llmops, ml,
+                         optimize, rag, rag_advanced, sql, structured, system, vision, voice)
 
 app = FastAPI(
     title="AI Engineering Studio",
