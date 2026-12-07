@@ -80,15 +80,19 @@ def analyze(name: str, data: bytes, ocr: str = "auto") -> dict:
     return result
 
 
-def _kb_ids() -> set[str]:
+def _kb_ids() -> set[str] | None:
+    """Document ids in the knowledge base, or None when it can't be reached (saved results still load)."""
     from app.rag.vectorstore import get_vector_store
 
-    return {d["doc_id"] for d in get_vector_store().documents()}
+    try:
+        return {d["doc_id"] for d in get_vector_store().documents()}
+    except Exception:  # noqa: BLE001
+        return None
 
 
-def _fresh(r: dict, kb: set[str]) -> dict:
+def _fresh(r: dict, kb: set[str] | None) -> dict:
     """Forget the knowledge-base link once that document was deleted from the knowledge base."""
-    if r["kb_doc_id"] and r["kb_doc_id"] not in kb:
+    if r["kb_doc_id"] and kb is not None and r["kb_doc_id"] not in kb:
         r["kb_doc_id"] = None
     return r
 
