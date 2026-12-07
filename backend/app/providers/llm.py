@@ -91,14 +91,22 @@ class _LocalHF:
         if temperature > 0:
             kwargs.update(temperature=temperature, top_p=0.9)
 
+        error: list[BaseException] = []
+
         def run():
-            with self.lock, torch.no_grad():
-                self.model.generate(**kwargs)
+            try:
+                with self.lock, torch.no_grad():
+                    self.model.generate(**kwargs)
+            except BaseException as e:  # noqa: BLE001
+                error.append(e)
+                streamer.end()
 
         t = threading.Thread(target=run, daemon=True)
         t.start()
         yield from streamer
         t.join()
+        if error:
+            raise error[0]
 
 
 def _extractive(messages: list[dict]) -> Iterator[str]:
