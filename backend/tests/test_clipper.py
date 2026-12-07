@@ -77,13 +77,15 @@ def test_extension_zip_is_valid_mv3():
 
 
 def test_signed_url_params_are_not_stored():
+    from app.routers.clipper import clean_url
+
     signed = "https://files.example.com/doc?id=7&X-Amz-Signature=abc123&token=secret#part"
     r = client.post("/api/clipper/page", json={"url": signed, "title": "Signed doc", "text": ARTICLE}).json()
-    assert "abc123" not in r["source"] and "secret" not in r["source"]
-    assert _clips("https://files.example.com/doc?id=7")
-    from app.routers.clipper import clean_url
-    assert clean_url("https://s.example.com/?keyword=rag&zipcode=1&api_key=x") == "https://s.example.com/?keyword=rag&zipcode=1"
-    assert clean_url("https://s.example.com/p?accessToken=x&apiKey=y&page=2") == "https://s.example.com/p?page=2"
+    assert "abc123" not in r["source"] and "secret" not in r["source"] and "id=7" in r["source"]
+    assert _clips(clean_url(signed))
+    masked = clean_url("https://s.example.com/p?APIkey=x1&accessToken=y2&page=2")
+    assert "x1" not in masked and "y2" not in masked and "page=2" in masked
+    assert clean_url("https://shop.example.com/?productCode=A1") != clean_url("https://shop.example.com/?productCode=B2")
     assert clean_url("https://app.example.com/#/docs/2") == "https://app.example.com/#/docs/2"
     assert clean_url("https://app.example.com/cb#access_token=x") == "https://app.example.com/cb"
 

@@ -1,4 +1,5 @@
 """Backend for the Chrome extension: save web pages into the knowledge base, summarize and ask questions about them."""
+import hashlib
 import io
 import re
 import threading
@@ -31,20 +32,18 @@ STYLES = {
 }
 PREFIXES = {"page": "[page] ", "selection": "[selection] ", "summary": "[summary] "}  # every clip has one, so titles cannot spoof a kind
 _SAVE_LOCK = threading.Lock()  # ingest + replace must not interleave for the same URL
-_SECRET_WORDS = {"token", "sig", "signature", "secret", "key", "apikey", "auth", "password", "credential", "code",
-                 "session"}
+_SECRET_PARAM = re.compile(r"token|sig|secret|key|auth|pass|credential|code|session|x-amz-|x-goog-", re.I)
 
 
-def _secret_param(name: str) -> bool:
-    """Match names whose last word is a credential word: access_token, accessToken, X-Amz-Signature (not keyword)."""
-    words = re.findall(r"[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])", name)
-    return name.lower().startswith(("x-amz-", "x-goog-")) or bool(words) and words[-1].lower().rstrip("s") in _SECRET_WORDS
+def _mask(value: str) -> str:
+    """Replace a possible credential with a short fingerprint: hidden, but distinct values stay distinct URLs."""
+    return "~" + hashlib.sha256(value.encode()).hexdigest()[:10] if value else value
 
 
 def clean_url(url: str) -> str:
-    """Drop query parameters that look like credentials (signed URLs, OAuth codes) before storing the URL."""
+    """Mask query values that may be credentials (signed URLs, OAuth codes) before the URL is stored or shown."""
     parts = urlsplit(url)
-    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _secret_param(k)]
+    query = [(k, _mask(v) if _SECRET_PARAM.search(k) else v) for k, v in parse_qsl(parts.query, keep_blank_values=True)]
     route = parts.fragment if parts.fragment[:1] in ("/", "!") and "=" not in parts.fragment else ""  # SPA routes only
     return urlunsplit(parts._replace(query=urlencode(query), fragment=route))
 
