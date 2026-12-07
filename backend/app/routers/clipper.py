@@ -120,11 +120,13 @@ def _refresh_graph(old_ids: list[str]) -> None:
     g = kg.get_graph()
     if g is None or not set(old_ids) & set(g.graph.get("doc_ids", [])):
         return
+    for doc_id in old_ids:
+        kg.remove_doc(doc_id)
     if g.graph.get("extractor", "rules") == "rules":
-        kg.build("rules")
-    else:
-        for doc_id in old_ids:
-            kg.remove_doc(doc_id)
+        try:
+            kg.build("rules")
+        except Exception:  # noqa: BLE001 - the clip is saved; the graph just shows as stale until rebuilt
+            pass
 
 
 def _add_usage(total: dict, r) -> None:
