@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, ScanText, GraduationCap, HeartHandshake,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Braces, ScanText, GraduationCap, HeartHandshake,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -32,6 +32,7 @@ import GraphRAG from './pages/GraphRAG'
 import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
+import StructuredOutputs from './pages/StructuredOutputs'
 import DocumentAI from './pages/DocumentAI'
 
 const PAGES = [
@@ -57,6 +58,7 @@ const PAGES = [
   { id: 'dpo', label: 'Preference Tuning', icon: HeartHandshake, el: PreferenceTuning, group: 'LLM Engineering' },
   { id: 'llmops', label: 'LLMOps', icon: Activity, el: LLMOps, group: 'LLM Engineering' },
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
+  { id: 'structured', label: 'Structured Outputs', icon: Braces, el: StructuredOutputs, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },
