@@ -162,6 +162,8 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
                 continue
             if e["weak"] and not t["weak"]:
                 e.update(relation=t["relation"], weak=False, evidence=[], weight=0.0)
+            elif not t["weak"] and t["relation"] not in e["relation"].split("; "):
+                e["relation"] += f"; {t['relation']}"
         else:
             g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], weight=0.0)
         e = g.edges[a, b]
