@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
 import Dashboard from './pages/Dashboard'
 import KnowledgeBase from './pages/KnowledgeBase'
 import VoiceAssistant from './pages/VoiceAssistant'
+import RealtimeVoice from './pages/RealtimeVoice'
 import ModelArena from './pages/ModelArena'
 import PromptLab from './pages/PromptLab'
 import Agent from './pages/Agent'
@@ -22,6 +23,7 @@ const PAGES = [
   { id: 'rag', label: 'RAG Knowledge Base', icon: Database, el: KnowledgeBase, group: 'Generative AI' },
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
+  { id: 'realtime', label: 'Realtime Voice Agent', icon: AudioWaveform, el: RealtimeVoice, group: 'Generative AI' },
   { id: 'agent', label: 'AI Agent', icon: Bot, el: Agent, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },

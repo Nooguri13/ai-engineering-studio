@@ -26,9 +26,13 @@ def _local_whisper():
 
 
 def transcribe(data: bytes, filename: str = "audio.webm", provider: str = "auto") -> dict:
+    return transcribe_audio(decode(data), provider)
+
+
+def transcribe_audio(audio: np.ndarray, provider: str = "auto", log: bool = True) -> dict:
+    """Transcribe 16 kHz mono float32 audio."""
     s = get_settings()
     start = time.perf_counter()
-    audio = decode(data)
     stats = analyze(audio)
     use_openai = provider == "openai" or (provider == "auto" and s.openai_api_key)
     if use_openai:
@@ -46,7 +50,8 @@ def transcribe(data: bytes, filename: str = "audio.webm", provider: str = "auto"
         text = " ".join(x["text"] for x in segments)
         model, prov, cost, language = f"faster-whisper-{s.local_stt_model}", "huggingface", 0.0, info.language
     latency = (time.perf_counter() - start) * 1000
-    log_usage("speech-to-text", model, prov, 0, 0, round(cost, 6), latency, audio_seconds=stats["duration_s"])
+    if log:
+        log_usage("speech-to-text", model, prov, 0, 0, round(cost, 6), latency, audio_seconds=stats["duration_s"])
     return {"text": text.strip(), "segments": segments, "language": language, "model": model,
             "provider": prov, "cost_usd": round(cost, 6), "latency_ms": round(latency, 1), "audio": stats}
 
