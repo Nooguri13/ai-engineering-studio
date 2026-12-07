@@ -67,6 +67,28 @@ def strict_schema(s: dict) -> dict:
     return s
 
 
+def drop_strict_nulls(value, schema: dict, path: str = "$", dropped: list | None = None) -> list[str]:
+    """Undo strict_schema: remove nulls it allowed only as a stand-in for an omitted optional key."""
+    dropped = [] if dropped is None else dropped
+    if isinstance(value, dict) and isinstance(schema, dict):
+        req, props = set(schema.get("required", [])), schema.get("properties", {})
+        for k in list(value):
+            ps = props.get(k)
+            if not isinstance(ps, dict):
+                continue
+            t = ps.get("type")
+            nullable = t == "null" or (isinstance(t, list) and "null" in t) or None in ps.get("enum", [])
+            if value[k] is None and k not in req and not nullable:
+                del value[k]
+                dropped.append(f"{path}.{k}")
+            else:
+                drop_strict_nulls(value[k], ps, f"{path}.{k}", dropped)
+    elif isinstance(value, list) and isinstance(schema, dict) and isinstance(schema.get("items"), dict):
+        for i, v in enumerate(value):
+            drop_strict_nulls(v, schema["items"], f"{path}[{i}]", dropped)
+    return dropped
+
+
 def _native_call(messages: list[dict], model: str, feature: str, **kwargs):
     provider, _, name = model.partition(":")
     if provider not in ("openai", "oss"):
@@ -112,7 +134,12 @@ def run_schema(schema: dict, text: str, model: str, strategy: str = "retry", max
                if model.startswith("openai:") else {"type": "json_object"})
         msg, u = _native_call(msgs, model, "structured-output", response_format=fmt, max_tokens=1024)
         raw = msg.content or getattr(msg, "refusal", None) or ""
-        attempts.append({**check_text(raw, schema), "raw": raw, "latency_ms": u["latency_ms"]})
+        rep = check_text(raw, schema)
+        if rep["parsed"] and model.startswith("openai:") and (dropped := drop_strict_nulls(rep["value"], schema)):
+            rep = {**rep, "errors": validate(rep["value"], schema),
+                   "repairs": [*rep["repairs"], "dropped strict-mode nulls for omitted keys: " + ", ".join(dropped)]}
+            rep["valid"] = not rep["errors"]
+        attempts.append({**rep, "raw": raw, "latency_ms": u["latency_ms"]})
         _add(total, u)
     elif strategy in ("prompt", "retry"):
         for _ in range(1 + (max_retries if strategy == "retry" else 0)):
