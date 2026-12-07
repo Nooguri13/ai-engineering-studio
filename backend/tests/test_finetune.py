@@ -35,6 +35,7 @@ def test_lora_job_end_to_end():
     assert job["total_steps"] == len(job["losses"]) == 5
     assert 0 < job["trainable_params"] < job["total_params"] * 0.01
     assert any(a["name"] == "ci-tickets" for a in client.get("/api/finetune/adapters").json()["adapters"])
+    assert client.post("/api/finetune/jobs", json={"name": "ci-tickets"}).status_code == 409
     out = client.post("/api/finetune/compare", json={"adapter": "ci-tickets", "prompt": "Ticket: I forgot my password", "max_new_tokens": 8}).json()
     assert set(out) == {"fine_tuned", "base", "latency_ms"}
     assert client.delete("/api/finetune/adapters/ci-tickets").json() == {"ok": True}

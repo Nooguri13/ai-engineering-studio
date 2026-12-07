@@ -64,6 +64,8 @@ def sample_dataset():
 
 @router.post("/jobs")
 def create_job(req: JobReq):
+    if (lora.adapters_dir() / req.name / "studio_meta.json").exists():
+        raise HTTPException(409, f"Adapter '{req.name}' already exists; pick another name or delete it first")
     examples = [e.model_dump() for e in req.examples] if req.examples else lora.ticket_dataset()
     params = req.model_dump(exclude={"name", "base_model", "examples"})
     try:
