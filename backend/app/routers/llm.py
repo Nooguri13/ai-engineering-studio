@@ -1,4 +1,5 @@
 import concurrent.futures as cf
+import contextvars
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
@@ -54,7 +55,8 @@ def compare(req: CompareReq):
             return {"model": m, "error": str(e)}
 
     with cf.ThreadPoolExecutor(max_workers=len(req.models)) as ex:
-        return {"results": list(ex.map(one, req.models))}
+        # copy_context: workers must see the signed-in user (data scope and quota)
+        return {"results": list(ex.map(lambda m: contextvars.copy_context().run(one, m), req.models))}
 
 
 @router.get("/prompt-strategies")

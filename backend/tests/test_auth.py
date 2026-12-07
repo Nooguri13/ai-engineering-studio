@@ -110,3 +110,9 @@ def test_auth_off_is_single_user():
     c = TestClient(app)
     assert c.get("/api/system").status_code == 200
     assert c.get("/api/auth/config").json()["enabled"] is False
+
+
+def test_model_arena_sees_signed_in_user(client):
+    r = client.post("/api/llm/compare", json={"prompt": "hi", "models": ["echo:extractive", "echo:extractive"]},
+                    headers=hdr("erin"))
+    assert all("error" not in x for x in r.json()["results"])
