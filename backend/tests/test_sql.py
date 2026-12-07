@@ -113,6 +113,9 @@ def test_refunded_customers_and_ranked_months():
 
 def test_signup_status_word_and_ranked_period_chart():
     from app.sql.agent import chart_spec, rule_based_sql
-    assert "o.status" not in rule_based_sql("How many customers completed signup?")
+    import pytest
+    with pytest.raises(ValueError):
+        rule_based_sql("How many customers completed signup?")
+    assert "o.status = 'cancelled'" in rule_based_sql("How many customers cancelled a transaction in 2025?")
     assert chart_spec(["month", "revenue"], [["2024-05", 9], ["2024-01", 8], ["2024-03", 7]])["type"] == "bar"
     assert chart_spec(["month", "revenue"], [["2024-01", 9], ["2024-02", 8], ["2024-03", 7]])["type"] == "line"
