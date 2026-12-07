@@ -100,7 +100,7 @@ def rule_based_sql(question: str) -> str:
     dim = dims[0]
     timeline = dim[0] in ("month", "year")
     limit, bottom = _rank(q)
-    order = "1" if timeline else f"2 {'ASC' if bottom else 'DESC'}"
+    order = "1" if timeline and not limit else f"2 {'ASC' if bottom else 'DESC'}"
     group = "c.id" if dim[0] == "customer" else "1"  # names aren't unique
     return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
             f"GROUP BY {group} ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
