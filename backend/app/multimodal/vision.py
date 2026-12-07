@@ -57,6 +57,7 @@ def open_image(data: bytes) -> Image.Image:
         img = Image.open(io.BytesIO(data))
         if img.width * img.height > MAX_PIXELS:
             raise ValueError("Image is too large")
+        img.load()  # decode pixels first so corrupt data is rejected, not hidden by the EXIF fallback
         try:
             img = ImageOps.exif_transpose(img)
         except Exception:  # noqa: BLE001 - a damaged EXIF block should not reject decodable pixels
