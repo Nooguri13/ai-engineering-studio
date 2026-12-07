@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, MousePointerClick, LogOut, Braces, ScanText, GraduationCap, HeartHandshake,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Skull, MousePointerClick, Braces, ScanText, GraduationCap, HeartHandshake,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -33,6 +33,7 @@ import GraphRAG from './pages/GraphRAG'
 import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
+import RedTeam from './pages/RedTeam'
 import StructuredOutputs from './pages/StructuredOutputs'
 import DocumentAI from './pages/DocumentAI'
 
@@ -55,6 +56,7 @@ const PAGES = [
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
   { id: 'evals', label: 'Evals & Guardrails', icon: ShieldCheck, el: Evaluation, group: 'LLM Engineering' },
+  { id: 'redteam', label: 'Red-teaming', icon: Skull, el: RedTeam, group: 'LLM Engineering' },
   { id: 'finetune', label: 'Fine-tuning Lab', icon: SlidersHorizontal, el: FineTuning, group: 'LLM Engineering' },
   { id: 'distill', label: 'Distillation', icon: GraduationCap, el: Distillation, group: 'LLM Engineering' },
   { id: 'dpo', label: 'Preference Tuning', icon: HeartHandshake, el: PreferenceTuning, group: 'LLM Engineering' },
