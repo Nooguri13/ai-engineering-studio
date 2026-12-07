@@ -5,7 +5,6 @@ everything else is blocked unless BROWSER_ALLOW_INTERNET is on, and even then on
 """
 import base64
 import contextlib
-import html
 import ipaddress
 import json
 import re
@@ -280,17 +279,20 @@ def _route(web: DemoWeb, internet: bool):
             return route.fulfill(status=res.status, content_type="text/html; charset=utf-8", body=res.body)
         if not internet:
             return route.abort("blockedbyclient")
+        doc = req.resource_type == "document"
         try:
-            final, status, headers, body = fetch_public(req.method, req.url, req.all_headers(), req.post_data_buffer)
+            _, status, headers, body = fetch_public(req.method, req.url, req.all_headers(), req.post_data_buffer,
+                                                    follow=not doc)
         except (Blocked, httpx.HTTPError):
             return route.abort("blockedbyclient")
-        if final != req.url and req.resource_type == "document":
-            # Chromium would follow a fulfilled redirect without routing it, so the redirect was followed above.
-            # Same origin: fix the address like a real redirect; otherwise at least resolve relative links there.
-            if urlsplit(final)[:2] == parts[:2]:
-                body += f"<script>history.replaceState(null, '', {json.dumps(final)})</script>".encode()
-            else:
-                body = f'<base href="{html.escape(final, quote=True)}">'.encode() + body
+        loc = next((v for k, v in headers.items() if k.lower() == "location"), None)
+        if doc and 300 <= status < 400 and loc:
+            # Chromium would follow a fulfilled redirect without routing it, so redirect from the page instead:
+            # the new navigation is routed and checked, and its address and relative URLs are right.
+            to = json.dumps(urljoin(req.url, loc)).replace("<", "\\u003c")
+            headers = {k: v for k, v in headers.items() if k.lower() not in ("location", "content-type")}
+            return route.fulfill(status=200, headers=headers, content_type="text/html",
+                                 body=f"<script>location.replace({to})</script>")
         return route.fulfill(status=status, headers=headers, body=body)
     return handle
 
