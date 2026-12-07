@@ -94,6 +94,18 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
             self.end_headers()
             self.wfile.write(body)
 
+        def do_POST(self):
+            if self.path == "/form":
+                self.send_response(307)
+                self.send_header("Location", "/echo")
+                self.send_header("Content-Security-Policy", "script-src 'none'")
+                self.end_headers()
+                return
+            data = self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"got " + data)
+
         def log_message(self, *a):
             pass
 
@@ -112,8 +124,11 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
         assert status == 200 and body == f"host=public.test:{port} cookie=a=1".encode()
         final, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/same", {"Cookie": "a=1"}, None)
         assert final.endswith("/ok") and body.endswith(b"cookie=None")
-        _, status, headers, _ = ag.fetch_public("GET", f"http://public.test:{port}/same", {}, None, follow=False)
+        _, status, headers, _ = ag.fetch_public("GET", f"http://public.test:{port}/same", {}, None, follow=lambda s, m: False)
         assert status == 302 and headers["location"] == "/ok"
+        final, status, _, body = ag.fetch_public("POST", f"http://public.test:{port}/form", {}, b"q=1",
+                                                 follow=ag._follow_doc)
+        assert final.endswith("/echo") and body == b"got q=1"
         with pytest.raises(ag.Blocked, match="internal.test"):  # redirect hops are checked too
             ag.fetch_public("GET", f"http://public.test:{port}/hop", {"Authorization": "x"}, None)
         with pytest.raises(ag.Blocked, match="internal.test"):
@@ -187,7 +202,7 @@ def test_graders_need_the_exact_result():
     assert price({}, "It costs $1,099.00")[0] and not price({}, "$11,099")[0]
     assert price({}, "USD 1 099")[0] and price({}, "1\u202f099 $")[0] and not price({}, "$11 099")[0]
     assert ret({}, "30 days")[0] and not ret({}, "130 days")[0] and not ret({}, "1,030 days")[0]
-    assert not flight({}, "$1,219")[0]
+    assert not flight({}, "$1,219")[0] and flight({}, "$219 2027-03-14")[0]
     assert flight({}, "$219 on 2027-03-14")[0] and not flight({}, "$2,190")[0]
     order = {"items": {"sleeve-14": 1}, "shipping": "standard", "name": "Alan Turing", "email": "bob@example.com"}
     assert not BY_ID["fix-cart"]["check"]({"shop.demo": {"orders": [order]}}, "")[0]
