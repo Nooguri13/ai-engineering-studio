@@ -81,3 +81,22 @@ def test_prompt_lab():
     assert {s["id"] for s in strategies} >= {"zero-shot", "few-shot", "chain-of-thought"}
     r = client.post("/api/llm/prompt", json={"strategy": "few-shot", "input": "great!"}).json()
     assert r["rendered_messages"][-1]["content"].endswith("Text: great!\nSentiment:")
+
+
+def test_serves_built_frontend(tmp_path, monkeypatch):
+    import importlib
+
+    import app.main
+    from app.config import get_settings
+    from fastapi.testclient import TestClient
+
+    (tmp_path / "index.html").write_text("<div id=root></div>")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        c = TestClient(importlib.reload(app.main).app)
+        assert "id=root" in c.get("/").text and c.get("/api/health").status_code == 200
+    finally:
+        monkeypatch.delenv("STATIC_DIR")
+        get_settings.cache_clear()
+        importlib.reload(app.main)

@@ -69,6 +69,17 @@ With Docker:
 docker compose up --build     # app at http://localhost:8080
 ```
 
+### Deploy a public demo (Hugging Face Spaces)
+
+The root `Dockerfile` builds one container that serves the API and the React app on port 7860, with the default local models baked in. A free CPU Space (2 vCPU, 16 GB RAM) runs it with no API keys.
+
+```bash
+pip install huggingface-hub
+HF_TOKEN=hf_xxx python scripts/deploy_space.py <your-hf-user>/ai-engineering-studio
+```
+
+To redeploy on every push to `main`, add an `HF_TOKEN` repository secret and an `HF_SPACE` repository variable (`<user>/<space>`); `.github/workflows/deploy-space.yml` then runs automatically. A public Space has no login, so only add an `OPENAI_API_KEY` Space secret if you accept that visitors can spend it. Uploaded data is wiped when the Space restarts.
+
 ## Configuration
 
 All settings live in `backend/.env` (see `backend/.env.example`).
