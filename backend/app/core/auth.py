@@ -4,7 +4,10 @@ AUTH_MODE=off (default) keeps the single-user behaviour. AUTH_MODE=supabase requ
 token on every /api request (except a few public paths) and stores the user id in a context variable that the
 storage layers read, so documents, usage logs and classifiers are private per user.
 """
+import threading
 import time
+from collections import defaultdict
+from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
 
@@ -110,13 +113,31 @@ class AuthMiddleware:
             _user.reset(reset)
 
 
-def check_quota() -> None:
-    """Per-user daily cap on model calls, so one account can't run up the shared demo's bill or CPU."""
+_inflight: dict[str, int] = defaultdict(int)
+_quota_lock = threading.Lock()
+
+
+@contextmanager
+def quota_slot():
+    """Per-user daily cap on model calls, so one account can't run up the shared demo's bill or CPU.
+
+    Calls still running hold a slot, so parallel requests can't all slip under the cap before usage is logged.
+    """
     uid = user_scope()
     if uid is None:
+        yield
         return
     from app.core.storage import get_store
 
     limit = get_settings().auth_daily_model_calls
-    if get_store().count("usage", since=time.time() - 86400) >= limit:
-        raise QuotaExceeded(f"Daily limit of {limit} model calls reached for your account; try again tomorrow")
+    with _quota_lock:
+        if get_store().count("usage", since=time.time() - 86400) + _inflight[uid] >= limit:
+            raise QuotaExceeded(f"Daily limit of {limit} model calls reached for your account; try again tomorrow")
+        _inflight[uid] += 1
+    try:
+        yield
+    finally:
+        with _quota_lock:
+            _inflight[uid] -= 1
+            if not _inflight[uid]:
+                del _inflight[uid]

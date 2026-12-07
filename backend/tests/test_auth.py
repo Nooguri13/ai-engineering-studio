@@ -116,3 +116,23 @@ def test_model_arena_sees_signed_in_user(client):
     r = client.post("/api/llm/compare", json={"prompt": "hi", "models": ["echo:extractive", "echo:extractive"]},
                     headers=hdr("erin"))
     assert all("error" not in x for x in r.json()["results"])
+
+
+def test_running_calls_hold_quota_slots(client):
+    get_settings().auth_daily_model_calls = 1
+    reset = auth._user.set({"id": "frank"})
+    try:
+        with auth.quota_slot():  # first call still running, usage not logged yet
+            with pytest.raises(auth.QuotaExceeded):
+                with auth.quota_slot():
+                    pass
+        with auth.quota_slot():  # slot released again
+            pass
+    finally:
+        auth._user.reset(reset)
+
+
+def test_streaming_chat_sees_signed_in_user(client):
+    r = client.post("/api/rag/chat", json={"question": "what is rag?", "model": "echo:extractive"},
+                    headers=hdr("gina"))
+    assert "event: error" not in r.text and "event: done" in r.text

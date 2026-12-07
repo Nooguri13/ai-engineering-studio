@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 
 from app.config import get_settings
 from app.core.costs import count_tokens, estimate_cost
-from app.core.auth import check_quota
+from app.core.auth import quota_slot
 from app.core.storage import log_usage
 
 
@@ -137,37 +137,37 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
     s = get_settings()
     model_id = model_id or default_model()
     provider, _, name = model_id.partition(":")
-    check_quota()
-    start = time.perf_counter()
-    out: list[str] = []
+    with quota_slot():
+        start = time.perf_counter()
+        out: list[str] = []
 
-    if provider in ("openai", "oss"):
-        client = _openai_client(provider)
-        stream = client.chat.completions.create(model=name, messages=messages, temperature=temperature,
-                                                max_tokens=max_tokens, stream=True)
-        for chunk in stream:
-            if chunk.choices and chunk.choices[0].delta.content:
-                out.append(chunk.choices[0].delta.content)
-                yield out[-1]
-    elif provider == "local":
-        if not s.enable_local_llm:
-            raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
-        for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens):
-            if piece:
+        if provider in ("openai", "oss"):
+            client = _openai_client(provider)
+            stream = client.chat.completions.create(model=name, messages=messages, temperature=temperature,
+                                                    max_tokens=max_tokens, stream=True)
+            for chunk in stream:
+                if chunk.choices and chunk.choices[0].delta.content:
+                    out.append(chunk.choices[0].delta.content)
+                    yield out[-1]
+        elif provider == "local":
+            if not s.enable_local_llm:
+                raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
+            for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens):
+                if piece:
+                    out.append(piece)
+                    yield piece
+        else:
+            for piece in _extractive(messages):
                 out.append(piece)
                 yield piece
-    else:
-        for piece in _extractive(messages):
-            out.append(piece)
-            yield piece
 
-    latency = (time.perf_counter() - start) * 1000
-    in_tok, out_tok = _messages_tokens(messages), count_tokens("".join(out))
-    cost = estimate_cost(name, in_tok, out_tok).cost_usd if provider == "openai" else 0.0
-    log_usage(feature, name, provider, in_tok, out_tok, cost, latency)
-    if usage is not None:
-        usage.update(model=model_id, provider=provider, input_tokens=in_tok, output_tokens=out_tok,
-                     cost_usd=cost, latency_ms=round(latency, 1))
+        latency = (time.perf_counter() - start) * 1000
+        in_tok, out_tok = _messages_tokens(messages), count_tokens("".join(out))
+        cost = estimate_cost(name, in_tok, out_tok).cost_usd if provider == "openai" else 0.0
+        log_usage(feature, name, provider, in_tok, out_tok, cost, latency)
+        if usage is not None:
+            usage.update(model=model_id, provider=provider, input_tokens=in_tok, output_tokens=out_tok,
+                         cost_usd=cost, latency_ms=round(latency, 1))
 
 
 def chat(messages: list[dict], model_id: str | None = None, temperature: float = 0.3,
