@@ -139,6 +139,8 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
                 out.append(chunk.choices[0].delta.content)
                 yield out[-1]
     elif provider == "local":
+        if not s.enable_local_llm:
+            raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
         for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens):
             if piece:
                 out.append(piece)
