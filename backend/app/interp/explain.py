@@ -2,6 +2,7 @@
 import json
 import random
 import threading
+import uuid
 from functools import lru_cache
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pandas as pd
 import shap
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
+from shap.utils.transformers import SimpleTokenizer
 from sklearn.preprocessing import StandardScaler
 
 from app.ml import classifier
@@ -18,7 +20,6 @@ from app.providers.embeddings import embed_texts
 
 SAMPLES = Path(__file__).resolve().parents[2] / "sample_data"
 MAX_WORDS = 60
-MASK = "MASKEDWORD"
 _lock = threading.Lock()
 
 
@@ -57,27 +58,44 @@ def predictor(source: str, labels: list[str] | None = None):
     raise ValueError(f"Unknown classifier {source!r}")
 
 
-def _without(tokens: list[str], drop: set[int]) -> str:
-    return "".join(t for i, t in enumerate(tokens) if i not in drop)
+class _Words(SimpleTokenizer):
+    """Word tokens whose segments cover the whole string, so leading/trailing punctuation isn't dropped."""
+
+    def __call__(self, s, return_offsets_mapping=True):
+        out = super().__call__(s, return_offsets_mapping=True)
+        offs = out["offset_mapping"]
+        if offs:
+            offs[0], offs[-1] = (0, offs[0][1]), (offs[-1][0], len(s))
+            if len(offs) == 1:
+                offs[0] = (0, len(s))
+            out["input_ids"] = [s[a:b] for a, b in offs]
+        return out
+
+
+def _masked(tokens: list[str], drop: set[int], mask: str) -> str:
+    return "".join(mask if i in drop else t for i, t in enumerate(tokens))
 
 
 def explain_text(text: str, source: str, labels: list[str] | None = None, max_evals: int = 300, seed: int = 0) -> dict:
     clf, classes = predictor(source, labels)
+    mask = f"MASK{uuid.uuid4().hex}"  # a sentinel that can't occur in the text
 
     def f(xs):  # masked words are deleted, not replaced
-        return clf([" ".join(x.replace(MASK, " ").split()) for x in xs])
-    masker = shap.maskers.Text(r"\W+", mask_token=MASK, collapse_mask_token=True)
-    explainer = shap.Explainer(f, masker, output_names=classes, seed=seed)
+        return clf([" ".join(x.replace(mask, " ").split()) for x in xs])
+    masker = shap.maskers.Text(_Words(), mask_token=mask, collapse_mask_token=True)
+    tokens = list(masker.data_transform(text)[0])
+    if not tokens:
+        raise ValueError("Text has no words")
+    if len(tokens) > MAX_WORDS:
+        raise ValueError(f"Text has {len(tokens)} words; the limit is {MAX_WORDS}")
     with _lock:
-        tokens = list(masker.data_transform(text)[0])
-        words = [t for t in tokens if t.strip()]
-        if not words:
-            raise ValueError("Text has no words")
-        if len(words) > MAX_WORDS:
-            raise ValueError(f"Text has {len(words)} words; the limit is {MAX_WORDS}")
-        sv = explainer([text], max_evals=max_evals, batch_size=64)
-    tokens, values, base = list(sv.data[0]), np.asarray(sv.values[0]), np.asarray(sv.base_values[0])
-    probs = f([text])[0]
+        probs = f([text])[0]
+        if len(tokens) == 1:  # one player: its Shapley value is simply f(text) - f(nothing)
+            base = f([mask])[0]
+            values = (probs - base)[None, :]
+        else:
+            sv = shap.Explainer(f, masker, output_names=classes, seed=seed)([text], max_evals=max_evals, batch_size=64)
+            tokens, values, base = list(sv.data[0]), np.asarray(sv.values[0]), np.asarray(sv.base_values[0])
     c = int(np.argmax(probs))
     # Faithfulness: delete the k words SHAP credits most for the prediction, vs. k random words.
     order = [int(i) for i in np.argsort(-values[:, c]) if values[i, c] > 0 and tokens[i].strip()]
@@ -85,8 +103,8 @@ def explain_text(text: str, source: str, labels: list[str] | None = None, max_ev
     content = [i for i, t in enumerate(tokens) if t.strip()]
     deletion = []
     for k in range(1, min(3, len(content) - 1) + 1):
-        top = f([_without(tokens, set(order[:k]))])[0][c] if len(order) >= k else None
-        rand = f([_without(tokens, set(rng.sample(content, k))) for _ in range(8)])[:, c].mean()
+        top = f([_masked(tokens, set(order[:k]), mask)])[0][c] if len(order) >= k else None
+        rand = f([_masked(tokens, set(rng.sample(content, k)), mask) for _ in range(8)])[:, c].mean()
         deletion.append({"k": k, "shap": None if top is None else round(float(top), 4), "random": round(float(rand), 4)})
     return {
         "classes": classes, "predicted": classes[c], "probs": [round(float(p), 4) for p in probs],
