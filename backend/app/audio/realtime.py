@@ -23,6 +23,7 @@ from app.providers.llm import stream_chat
 
 FRAME = 480  # 30 ms at 16 kHz
 FRAME_MS = 30
+MAX_FLOOR_DB = -40.0  # noise floor cap, so speech heard during calibration still counts as speech
 MAX_UTTERANCE_S = 30
 PARTIAL_EVERY = 40  # frames (1.2 s) between partial transcripts
 VOICES = {"alloy", "echo", "fable", "onyx", "nova", "shimmer"}
@@ -51,7 +52,7 @@ class VAD:
         db = float(20 * np.log10(np.sqrt(np.mean(frame ** 2)) + 1e-9))
         self.levels.append(db)
         if len(self.levels) >= self.calibrate_frames:
-            self.floor = min(max(float(np.percentile(self.levels, 10)), -90.0), -20.0)
+            self.floor = min(max(float(np.percentile(self.levels, 10)), -90.0), MAX_FLOOR_DB)
         voiced = db > max(self.floor + self.margin_db, -50.0)
         if not self.in_speech:
             self._run = self._run + 1 if voiced else 0

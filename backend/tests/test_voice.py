@@ -53,6 +53,14 @@ def test_vad_learns_steady_noise_from_the_start():
     assert 40 <= evs.index("start") < 45 and evs.index("end") > 60
 
 
+def test_vad_keeps_speech_at_the_very_start():
+    vad = VAD(end_ms=300)
+    quiet = [np.zeros(FRAME, dtype=np.float32) for _ in range(20)]
+    tone = [0.3 * np.sin(np.arange(FRAME) * 0.2).astype(np.float32) for _ in range(20)]
+    evs = [vad.update(f) for f in tone + quiet]
+    assert evs.count("start") == 1 and evs.count("end") == 1 and evs.index("start") < 10
+
+
 def test_sentence_splitting_and_cleanup():
     done, rest = split_sentences("Hi. RAG retrieves context first. Then the model")
     assert done == ["Hi. RAG retrieves context first."] and rest == "Then the model"
