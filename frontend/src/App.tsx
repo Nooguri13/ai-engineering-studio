@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Boxes,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -17,6 +17,7 @@ import Agent from './pages/Agent'
 import MultiAgent from './pages/MultiAgent'
 import Classifier from './pages/Classifier'
 import Recommendations from './pages/Recommendations'
+import TwoTower from './pages/TwoTower'
 import Anomaly from './pages/Anomaly'
 import Forecasting from './pages/Forecasting'
 import Costs from './pages/Costs'
@@ -53,6 +54,7 @@ const PAGES = [
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
+  { id: 'two-tower', label: 'Two-tower Recommender', icon: Boxes, el: TwoTower, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },
   { id: 'forecast', label: 'Forecasting', icon: TrendingUp, el: Forecasting, group: 'Machine Learning' },
 ] as const
