@@ -78,11 +78,11 @@ export default function PreferenceTuning() {
   }, [])
 
   const train = async () => {
-    setError(null); setCmp(null); setAdapterGone(false)
+    setError(null); setCmp(null)
     try {
       const custom_pairs = useCustom ? parsePairs(custom) : undefined
       const j = await api.post<Job>('/finetune/preference/jobs', { name, pairs: custom_pairs, ...hp })
-      setJob(j); poll(j.id)
+      setJob(j); setAdapterGone(false); poll(j.id)
     } catch (e) { setError((e as Error).message) }
   }
 
