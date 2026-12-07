@@ -272,6 +272,9 @@ def run_job(name: str, epochs: int, dim: int) -> None:
         scorers = {"Popularity": popularity_scores, "Classical (content 80% + popularity 20%)": classical_scores,
                    "Item-kNN collaborative filtering": itemknn_scores, "Two-tower": _scorer(model, d)}
         rows = [{"method": m, **evaluate(d, s)} for m, s in scorers.items()]
+        if job["stop"].is_set():
+            job.update(state="stopped", stage="stopped")
+            return
         _models[(uid, name)] = model
         result = {"dataset": name, "epochs": epochs, "dim": dim, "train_seconds": round(train_s, 1), "rows": rows,
                   "curve": job["curve"], "stats": {k: d[k] for k in ("n_users", "n_items", "n_ratings", "n_positive")},
