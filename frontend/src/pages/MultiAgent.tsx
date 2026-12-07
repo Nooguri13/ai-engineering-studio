@@ -163,7 +163,7 @@ export default function MultiAgent() {
           <pre className="overflow-auto rounded bg-slate-900 p-2 text-xs">{JSON.stringify({ mcpServers: { 'ai-studio': { command: 'backend/.venv/bin/python', args: ['-m', 'app.multiagent.stdio'], cwd: 'backend' } } }, null, 2)}</pre>
           <p className="text-xs text-slate-400">Any Streamable HTTP client (e.g. MCP Inspector):</p>
           <pre className="overflow-auto rounded bg-slate-900 p-2 text-xs">{`npx @modelcontextprotocol/inspector\n# Transport: Streamable HTTP  URL: ${mcpUrl}`}</pre>
-          <p className="text-xs text-slate-500">Browser requests from other origins are refused (DNS-rebinding protection). There are no accounts yet, so only expose this server to clients you trust.</p>
+          <p className="text-xs text-slate-500">Browser requests from other origins are refused (DNS-rebinding protection). With sign-in on (AUTH_MODE=supabase), HTTP clients must send an <code>Authorization: Bearer &lt;access token&gt;</code> header; the stdio server runs as the shared workspace.</p>
         </div>
       </div>
     </div>

@@ -17,10 +17,24 @@ const fileForm = (file: File, extra: Record<string, string> = {}) => {
   return f
 }
 
+/** Loads the image with fetch, so the sign-in token is sent (a plain <img src> can't carry it). */
+function AuthImg({ id, alt }: { id: string; alt: string }) {
+  const [url, setUrl] = useState<string>()
+  useEffect(() => {
+    let objectUrl: string | undefined
+    let live = true
+    fetch(src(id)).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+      if (b && live) { objectUrl = URL.createObjectURL(b); setUrl(objectUrl) }
+    }).catch(() => {})
+    return () => { live = false; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [id])
+  return url ? <img src={url} alt={alt} className="aspect-square w-full object-cover" /> : <div className="aspect-square w-full animate-pulse bg-slate-800" />
+}
+
 function Thumb({ img, onDelete }: { img: Img; onDelete?: () => void }) {
   return (
     <div className="group relative overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
-      <img src={src(img.id)} alt={img.caption} className="aspect-square w-full object-cover" />
+      <AuthImg id={img.id} alt={img.caption} />
       <div className="p-2 text-xs">
         <div className="text-slate-300">{img.caption}</div>
         <div className="mt-1 flex items-center justify-between text-slate-500">

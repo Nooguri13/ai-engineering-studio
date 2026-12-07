@@ -77,21 +77,24 @@ def create_job(req: JobReq):
 
 @router.get("/jobs")
 def list_jobs():
-    return {"jobs": [j.public() for j in lora.JOBS.values()]}
+    return {"jobs": [j.public() for j in lora.user_jobs()]}
+
+
+def _job(job_id: str) -> lora.Job:
+    job = next((j for j in lora.user_jobs() if j.id == job_id), None)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return job
 
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str):
-    if job_id not in lora.JOBS:
-        raise HTTPException(404, "Job not found")
-    return lora.JOBS[job_id].public()
+    return _job(job_id).public()
 
 
 @router.post("/jobs/{job_id}/cancel")
 def cancel_job(job_id: str):
-    if job_id not in lora.JOBS:
-        raise HTTPException(404, "Job not found")
-    lora.JOBS[job_id].cancel = True
+    _job(job_id).cancel = True
     return {"ok": True}
 
 

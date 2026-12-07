@@ -36,4 +36,6 @@ window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
 }
 
 /** WebSocket subprotocols that carry the token (browsers can't set headers on WebSockets). */
+export const accessToken = () => token
+
 export const wsProtocols = () => (token ? [`bearer.${token}`] : [])

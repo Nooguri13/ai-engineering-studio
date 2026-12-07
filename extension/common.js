@@ -1,14 +1,16 @@
 // Shared by the popup, options page and service worker (loaded with <script> or importScripts).
-const DEFAULTS = { backendUrl: 'http://localhost:8000', studioUrl: 'http://localhost:5173' }
+const DEFAULTS = { backendUrl: 'http://localhost:8000', studioUrl: 'http://localhost:5173', accessToken: '' }
 
 async function getSettings() {
   return { ...DEFAULTS, ...(await chrome.storage.sync.get(Object.keys(DEFAULTS))) }
 }
 
 async function studioApi(path, body) {
-  const { backendUrl } = await getSettings()
-  const res = await fetch(`${backendUrl.replace(/\/$/, '')}/api${path}`, body === undefined ? {} : {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  const { backendUrl, accessToken } = await getSettings()
+  // Needed only when the Studio runs with AUTH_MODE=supabase (copy it from the Studio's Browser Extension page).
+  const auth = accessToken ? { Authorization: `Bearer ${accessToken}` } : {}
+  const res = await fetch(`${backendUrl.replace(/\/$/, '')}/api${path}`, body === undefined ? { headers: auth } : {
+    method: 'POST', headers: { 'Content-Type': 'application/json', ...auth }, body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(typeof data.detail === 'string' ? data.detail : `Request failed (${res.status})`)

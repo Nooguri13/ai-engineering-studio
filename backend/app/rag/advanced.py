@@ -9,6 +9,7 @@ from collections import Counter
 import numpy as np
 
 from app.config import get_settings
+from app.core.auth import user_scope
 from app.providers.embeddings import embed_texts
 from app.providers.llm import chat, default_model
 from app.rag.vectorstore import get_vector_store
@@ -50,7 +51,7 @@ class BM25:
 
 
 _index_lock = threading.Lock()
-_index: dict = {"key": None, "chunks": [], "bm25": None}
+_indexes: dict[str | None, dict] = {}  # per user, so users don't evict each other's index
 
 
 def _keyword_index() -> tuple[list[dict], BM25]:
@@ -58,9 +59,10 @@ def _keyword_index() -> tuple[list[dict], BM25]:
     chunks = get_vector_store().all_chunks()
     key = tuple(sorted(c["id"] for c in chunks))
     with _index_lock:
-        if _index["key"] != key:
-            _index.update(key=key, chunks=chunks, bm25=BM25([tokenize(c["text"]) for c in chunks]))
-        return _index["chunks"], _index["bm25"]
+        index = _indexes.setdefault(user_scope(), {"key": None})
+        if index["key"] != key:
+            index.update(key=key, chunks=chunks, bm25=BM25([tokenize(c["text"]) for c in chunks]))
+        return index["chunks"], index["bm25"]
 
 
 def _hit(c: dict, score: float) -> dict:

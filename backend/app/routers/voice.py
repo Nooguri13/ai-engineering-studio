@@ -22,5 +22,7 @@ async def voice_ws(ws: WebSocket):
     if not origin_allowed(ws):
         await ws.close(code=1008)
         return
-    await ws.accept()
+    # Browsers drop the socket unless the server echoes one of the subprotocols they offered (the auth token).
+    offered = [p.strip() for p in ws.headers.get("sec-websocket-protocol", "").split(",") if p.strip()]
+    await ws.accept(subprotocol=next((p for p in offered if p.startswith("bearer.")), None))
     await VoiceSession(ws).run()

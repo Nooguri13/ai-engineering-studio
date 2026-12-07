@@ -17,7 +17,7 @@ from collections import Counter
 import networkx as nx
 import numpy as np
 
-from app.config import get_settings
+from app.core.auth import user_data_dir, user_scope
 from app.providers.embeddings import embed_texts
 from app.providers.llm import chat
 from app.rag.vectorstore import get_vector_store
@@ -43,8 +43,12 @@ LLM_PROMPT = (
 
 HOP_THRESHOLD = 0.2
 _lock = threading.Lock()
-_graph: nx.DiGraph | None = None
-_node_emb: dict[str, np.ndarray] = {}
+_graphs: dict[str | None, nx.DiGraph] = {}  # keyed by user (None = shared workspace when auth is off)
+_embs: dict[str | None, dict[str, np.ndarray]] = {}
+
+
+def _path():
+    return user_data_dir() / "knowledge_graph.json"
 
 
 def key(name: str) -> str:
@@ -135,7 +139,6 @@ def _aliases(chunks: list[dict]) -> dict[str, str]:
 
 
 def build(extractor: str = "rules", model: str | None = None) -> dict:
-    global _graph, _node_emb
     start = time.perf_counter()
     chunks = get_vector_store().all_chunks()
     if not chunks:
@@ -190,14 +193,14 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     names = list(g.nodes)
     emb = embed_texts([g.nodes[n]["label"] for n in names]) if names else []
     with _lock:
-        _graph, _node_emb = g, dict(zip(names, emb))
+        _graphs[user_scope()], _embs[user_scope()] = g, dict(zip(names, emb))
         _save(g)
     return {**stats(), "extractor": extractor, "chunks": len(chunks), "triples": len(triples),
             "build_ms": round((time.perf_counter() - start) * 1000, 1), "cost_usd": round(cost, 6)}
 
 
 def _save(g: nx.DiGraph) -> None:
-    (get_settings().data_dir / "knowledge_graph.json").write_text(json.dumps(nx.node_link_data(g, edges="links")))
+    _path().write_text(json.dumps(nx.node_link_data(g, edges="links")))
 
 
 def remove_doc(doc_id: str) -> None:
@@ -216,8 +219,9 @@ def remove_doc(doc_id: str) -> None:
             g.nodes[n]["sources"] = sorted({ev["source"] for *_, d in [*g.out_edges(n, data=True), *g.in_edges(n, data=True)]
                                             for ev in d["evidence"]})
         g.graph["doc_ids"] = [x for x in g.graph.get("doc_ids", []) if x != doc_id]
-        for n in [n for n in _node_emb if n not in g]:
-            del _node_emb[n]
+        emb = _embs.setdefault(user_scope(), {})
+        for n in [n for n in emb if n not in g]:
+            del emb[n]
         _save(g)
 
 
@@ -229,22 +233,21 @@ def is_stale() -> bool:
 
 def reset() -> None:
     """Drop the graph (e.g. after a document is deleted) so stale facts are never served."""
-    global _graph, _node_emb
     with _lock:
-        _graph, _node_emb = None, {}
-        (get_settings().data_dir / "knowledge_graph.json").unlink(missing_ok=True)
+        _graphs.pop(user_scope(), None)
+        _embs.pop(user_scope(), None)
+        _path().unlink(missing_ok=True)
 
 
 def get_graph() -> nx.DiGraph | None:
-    global _graph, _node_emb
+    uid = user_scope()
     with _lock:
-        if _graph is None:
-            path = get_settings().data_dir / "knowledge_graph.json"
-            if path.exists():
-                _graph = nx.node_link_graph(json.loads(path.read_text()), directed=True, edges="links")
-                names = list(_graph.nodes)
-                _node_emb = dict(zip(names, embed_texts([_graph.nodes[n]["label"] for n in names]))) if names else {}
-        return _graph
+        if uid not in _graphs and (path := _path()).exists():
+            g = nx.node_link_graph(json.loads(path.read_text()), directed=True, edges="links")
+            names = list(g.nodes)
+            _graphs[uid] = g
+            _embs[uid] = dict(zip(names, embed_texts([g.nodes[n]["label"] for n in names]))) if names else {}
+        return _graphs.get(uid)
 
 
 def stats() -> dict:
@@ -270,11 +273,12 @@ def link_entities(question: str, g: nx.DiGraph, top: int = 3) -> list[dict]:
                 break
     if found:
         return found[:top]
-    names = list(_node_emb)
+    emb = _embs.get(user_scope(), {})
+    names = list(emb)
     if not names:
         return []
     qv = embed_texts([question])[0]
-    sims = np.array([_node_emb[n] for n in names]) @ qv
+    sims = np.array([emb[n] for n in names]) @ qv
     return [{"id": names[i], "label": g.nodes[names[i]]["label"], "match": "semantic", "score": round(float(sims[i]), 3)}
             for i in np.argsort(-sims)[:2] if sims[i] > 0.35]
 

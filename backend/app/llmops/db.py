@@ -2,10 +2,10 @@
 import sqlite3
 import threading
 
-from app.config import get_settings
+from app.core.auth import user_data_dir
 
 _lock = threading.RLock()
-_con: sqlite3.Connection | None = None
+_cons: dict[str, sqlite3.Connection] = {}  # one database per user folder
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS prompt_versions (
@@ -21,13 +21,14 @@ CREATE INDEX IF NOT EXISTS cache_key ON cache (key);
 
 
 def con() -> sqlite3.Connection:
-    global _con
+    path = str(user_data_dir() / "llmops.db")
     with _lock:
-        if _con is None:
-            _con = sqlite3.connect(get_settings().data_dir / "llmops.db", check_same_thread=False)
-            _con.row_factory = sqlite3.Row
-            _con.executescript(SCHEMA)
-        return _con
+        if path not in _cons:
+            c = sqlite3.connect(path, check_same_thread=False)
+            c.row_factory = sqlite3.Row
+            c.executescript(SCHEMA)
+            _cons[path] = c
+        return _cons[path]
 
 
 def query(sql: str, args: tuple = ()) -> list[sqlite3.Row]:
@@ -37,6 +38,7 @@ def query(sql: str, args: tuple = ()) -> list[sqlite3.Row]:
 
 def execute(sql: str, args: tuple = ()) -> int:
     with _lock:
-        cur = con().execute(sql, args)
-        con().commit()
+        c = con()
+        cur = c.execute(sql, args)
+        c.commit()
         return cur.lastrowid or cur.rowcount

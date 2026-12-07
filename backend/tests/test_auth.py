@@ -168,3 +168,53 @@ def test_embedding_usage_does_not_count_toward_quota(client, monkeypatch):
         assert get_store().count("usage", exclude_feature="embeddings") == 0
     finally:
         auth._user.reset(token)
+
+
+def test_every_module_keeps_user_data_private(client):
+    from app.multimodal import vision
+
+    alice, bob = hdr("alice-int"), hdr("bob-int")
+    text = "Nimbus Labs builds Orion. Orion runs on Kestrel. Kestrel was created by Maya Chen in Lisbon."
+    r = client.post("/api/rag/text", json={"text": text, "source": "alice-notes.md"}, headers=alice)
+    assert r.status_code == 200, r.text
+    # GraphRAG: built from alice's documents only, stored in her folder
+    assert client.post("/api/graph/build", json={"extractor": "rules"}, headers=alice).status_code == 200
+    assert client.get("/api/graph/stats", headers=alice).json()["nodes"] > 0
+    assert client.get("/api/graph/stats", headers=bob).json()["nodes"] == 0
+    # Advanced RAG keyword search sees only the caller's chunks
+    hits = client.post("/api/rag/advanced/search", json={"query": "Kestrel Lisbon", "mode": "bm25"}, headers=bob)
+    assert hits.status_code == 200 and not hits.json()["results"]
+    # LLMOps: a prompt alice saves is not in bob's registry
+    r = client.post("/api/llmops/prompts", json={"name": "alice-only", "template": "Hi {name}"}, headers=alice)
+    assert r.status_code == 200, r.text
+    names = lambda h: {p["name"] for p in client.get("/api/llmops/prompts", headers=h).json()["prompts"]}  # noqa: E731
+    assert "alice-only" in names(alice) and "alice-only" not in names(bob)
+    # Fine-tuning: adapters and jobs are listed per user
+    assert client.get("/api/finetune/adapters", headers=bob).json()["adapters"] == []
+    assert client.get("/api/finetune/jobs", headers=bob).json()["jobs"] == []
+    # Multimodal: separate galleries
+    with _as("alice-int"):
+        assert "users" in str(vision.get_gallery().dir)
+        alice_dir = vision.get_gallery().dir
+    with _as("bob-int"):
+        assert vision.get_gallery().dir != alice_dir
+
+
+def _as(uid: str):
+    from contextlib import contextmanager
+
+    @contextmanager
+    def cm():
+        reset = auth._user.set({"id": uid, "email": None, "anonymous": False})
+        try:
+            yield
+        finally:
+            auth._user.reset(reset)
+    return cm()
+
+
+def test_extension_zip_is_public_and_ws_accepts_bearer_subprotocol(client):
+    assert client.get("/api/clipper/extension.zip").status_code in (200, 404)
+    tok = token("ws-user")
+    with client.websocket_connect("/api/voice/ws", subprotocols=[f"bearer.{tok}"]) as ws:
+        assert ws.accepted_subprotocol == f"bearer.{tok}"

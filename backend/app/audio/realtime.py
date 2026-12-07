@@ -7,6 +7,7 @@ Protocol over one WebSocket:
 """
 import asyncio
 import base64
+import contextvars
 import json
 import re
 import threading
@@ -289,7 +290,7 @@ class VoiceSession:
                     seq += 1
 
             speaker = asyncio.create_task(speak())
-            loop.run_in_executor(None, produce)
+            loop.run_in_executor(None, contextvars.copy_context().run, produce)  # keeps the user's quota
             buf = ""
             while (piece := await tokens.get()) is not None:
                 if isinstance(piece, Exception):

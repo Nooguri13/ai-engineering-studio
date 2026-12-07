@@ -1,4 +1,5 @@
 """LoRA fine-tuning of a small causal LM on CPU: data formatting, training loop, evaluation and inference."""
+import contextvars
 import json
 import math
 import random
@@ -10,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
-from app.config import get_settings
+from app.core.auth import user_data_dir, user_scope
 
 BASE_MODELS = {
     "HuggingFaceTB/SmolLM2-135M-Instruct": "135M params, fastest on CPU (about 1 minute for the sample)",
@@ -24,7 +25,7 @@ TICKET_INSTRUCTION = "Classify the support ticket into billing, technical, accou
 
 
 def adapters_dir() -> Path:
-    d = get_settings().data_dir / "adapters"
+    d = user_data_dir() / "adapters"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -126,10 +127,12 @@ class Job:
     started: float = field(default_factory=time.time)
     finished: float | None = None
     cancel: bool = False
+    owner: str | None = None
 
     def public(self) -> dict:
         d = asdict(self)
         d.pop("cancel")
+        d.pop("owner")
         d["elapsed_s"] = round((self.finished or time.time()) - self.started, 1)
         return d
 
@@ -208,9 +211,10 @@ def start_job(name: str, base_model: str, examples: list[dict], params: dict) ->
     if not _train_lock.acquire(blocking=False):
         raise RuntimeError("A fine-tuning job is already running; wait for it or cancel it")
     train, evals = train_eval_split(examples)
-    job = Job(name=name, base_model=base_model, params=params)
+    job = Job(name=name, base_model=base_model, params=params, owner=user_scope())
     JOBS[job.id] = job
-    threading.Thread(target=_run, args=(job, train, evals), daemon=True).start()
+    # copy_context: the training thread saves the adapter into the signed-in user's folder
+    threading.Thread(target=contextvars.copy_context().run, args=(_run, job, train, evals), daemon=True).start()
     return job
 
 
@@ -218,20 +222,25 @@ def list_adapters() -> list[dict]:
     return [json.loads(m.read_text()) for m in sorted(adapters_dir().glob("*/studio_meta.json"))]
 
 
+def user_jobs() -> list[Job]:
+    uid = user_scope()
+    return [j for j in JOBS.values() if j.owner == uid]
+
+
 @lru_cache(maxsize=2)
-def _load_adapter(name: str):
+def _load_adapter(path: Path):
     from peft import PeftModel
 
-    meta = json.loads((adapters_dir() / name / "studio_meta.json").read_text())
+    meta = json.loads((path / "studio_meta.json").read_text())
     tok, base = _load_base(meta["base_model"])
-    model = PeftModel.from_pretrained(base, adapters_dir() / name)
+    model = PeftModel.from_pretrained(base, path)
     model.eval()
     return tok, model, threading.Lock()
 
 
 def compare(name: str, prompt: str, max_new_tokens: int = 48) -> dict:
     """Generate with the adapter on and off, from the same weights in memory."""
-    tok, model, lock = _load_adapter(name)
+    tok, model, lock = _load_adapter(adapters_dir() / name)
     with lock:
         t0 = time.perf_counter()
         tuned = generate(model, tok, prompt, max_new_tokens)

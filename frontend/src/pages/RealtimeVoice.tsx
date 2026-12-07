@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FileAudio, Mic, MicOff, PhoneCall, PhoneOff, Send, Square } from 'lucide-react'
 import { api, type ModelInfo } from '../api'
+import { wsProtocols } from '../auth'
 import { ErrorBox, ModelSelect, PageHeader } from '../components/ui'
 
 type Metrics = { stt_ms?: number; first_token_ms?: number; first_audio_ms?: number; total_ms?: number }
@@ -119,7 +120,7 @@ export default function RealtimeVoice() {
 
   const connect = () => {
     setError(null)
-    const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/voice/ws`)
+    const sock = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/voice/ws`, wsProtocols())
     sock.binaryType = 'arraybuffer'
     sock.onopen = () => { sock.send(JSON.stringify({ type: 'config', ...cfg, model: cfg.model || null })); setStatus('listening') }
     sock.onmessage = (m) => onEvent(JSON.parse(m.data))

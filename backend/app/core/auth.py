@@ -4,12 +4,15 @@ AUTH_MODE=off (default) keeps the single-user behaviour. AUTH_MODE=supabase requ
 token on every /api request (except a few public paths) and stores the user id in a context variable that the
 storage layers read, so documents, usage logs and classifiers are private per user.
 """
+import hashlib
+import re
 import threading
 import time
 from collections import defaultdict
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache, wraps
+from pathlib import Path
 
 import jwt
 from starlette.responses import JSONResponse
@@ -17,7 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.config import get_settings
 
-PUBLIC_PATHS = {"/api/health", "/api/auth/config"}
+PUBLIC_PATHS = {"/api/health", "/api/auth/config", "/api/clipper/extension.zip"}
 _user: ContextVar[dict | None] = ContextVar("user", default=None)
 
 
@@ -45,6 +48,17 @@ def user_scope() -> str | None:
     if u is None:
         raise AuthError("No signed-in user for this request")
     return u["id"]
+
+
+def user_data_dir() -> Path:
+    """Folder for files a module saves: data/ when auth is off, data/users/<id>/ for a signed-in user."""
+    uid = user_scope()
+    d = get_settings().data_dir
+    if uid:
+        safe = uid if re.fullmatch(r"[A-Za-z0-9_-]{1,64}", uid) else hashlib.sha256(uid.encode()).hexdigest()
+        d = d / "users" / safe
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 @lru_cache

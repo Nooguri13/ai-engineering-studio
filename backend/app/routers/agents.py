@@ -1,4 +1,5 @@
 import asyncio
+import contextvars
 import json
 from urllib.parse import urlparse
 
@@ -52,7 +53,7 @@ async def run(req: RunReq):
                 loop.call_soon_threadsafe(queue.put_nowait, ("error", {"detail": str(e)}))
             loop.call_soon_threadsafe(queue.put_nowait, None)
 
-        task = loop.run_in_executor(None, work)
+        task = loop.run_in_executor(None, contextvars.copy_context().run, work)  # keeps the user's data scope and quota
         while (item := await queue.get()) is not None:
             yield _sse(*item)
         await task

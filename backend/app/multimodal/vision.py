@@ -1,5 +1,6 @@
 """Multimodal AI: CLIP image/text embeddings, image search, captioning, zero-shot labels and text-to-image."""
 import base64
+import hashlib
 import io
 import json
 import random
@@ -14,6 +15,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from app.config import get_settings
+from app.core.auth import user_data_dir, user_scope
 from app.core.costs import IMAGE_PRICING, IMAGE_PROMPT_PRICE_PER_TOKEN, estimate_cost
 from app.core.storage import log_usage
 
@@ -172,14 +174,15 @@ def generate(prompt: str, provider: str = "local", steps: int = 20, size: int = 
 class Gallery:
     """Image files on disk + CLIP vectors in a Chroma collection (cosine distance)."""
 
-    def __init__(self):
+    def __init__(self, uid: str | None = None):
         import chromadb
 
         s = get_settings()
-        self.dir = s.data_dir / "images"
+        self.dir = user_data_dir() / "images"
         self.dir.mkdir(parents=True, exist_ok=True)
         client = chromadb.PersistentClient(path=str(s.data_dir / "chroma"))
-        self.col = client.get_or_create_collection("images_clip_b32", metadata={"hnsw:space": "cosine"})
+        name = f"images_clip_b32_{hashlib.sha256(uid.encode()).hexdigest()[:24]}" if uid else "images_clip_b32"
+        self.col = client.get_or_create_collection(name, metadata={"hnsw:space": "cosine"})
 
     def add(self, img: Image.Image, source: str, caption_text: str | None = None, provider: str = "local",
             **extra) -> dict:
@@ -224,5 +227,10 @@ class Gallery:
 
 
 @lru_cache
+def _gallery(uid: str | None) -> Gallery:
+    return Gallery(uid)
+
+
 def get_gallery() -> Gallery:
-    return Gallery()
+    """The signed-in user's gallery (or the shared one when auth is off)."""
+    return _gallery(user_scope())

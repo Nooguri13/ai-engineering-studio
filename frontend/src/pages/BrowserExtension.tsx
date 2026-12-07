@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download, FileText, Highlighter, Puzzle, Sparkles, Trash2 } from 'lucide-react'
 import { api, type ModelInfo, type Usage } from '../api'
+import { accessToken } from '../auth'
 import { ErrorBox, ModelSelect, PageHeader, Spinner, UsageBadge } from '../components/ui'
 
 type Clip = { doc_id: string; source: string; url: string; title: string; kind: 'page' | 'selection' | 'summary'; chunks: number; category: string }
@@ -55,6 +56,7 @@ export default function BrowserExtension() {
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-slate-300">{STEPS.map((s) => <li key={s}>{s}</li>)}</ol>
           <a className="btn w-fit" href="/api/clipper/extension.zip" download><Download className="h-4 w-4" />Download extension (.zip)</a>
           <p className="text-xs text-slate-500">The extension talks to the backend at http://localhost:8000 by default. Point it at a deployed Studio from its Settings page. The source is in the repo's <code>extension/</code> folder.</p>
+          {accessToken() && <p className="text-xs text-slate-500">Sign-in is on, so the extension needs your access token: <button className="btn-ghost text-xs" onClick={() => navigator.clipboard.writeText(accessToken() ?? '')}>Copy access token</button> and paste it into the extension's Settings. It expires after about an hour.</p>}
         </div>
         <div className="card space-y-3">
           <h2 className="font-medium">Try it without the extension</h2>

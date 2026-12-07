@@ -1,4 +1,5 @@
 """A/B experiments for prompt versions: offline paired evaluation with bootstrap CIs, plus sticky online bucketing."""
+import contextvars
 import hashlib
 import json
 import random
@@ -47,8 +48,9 @@ def run(name: str, version_a: int, version_b: int, model: str, items: list[dict]
                 "cost_usd": r.cost_usd, "tokens": r.input_tokens + r.output_tokens}
 
     jobs = [(arm, i, item) for i, item in enumerate(items) for arm in "AB"]
+    ctx = contextvars.copy_context()  # workers must see the signed-in user (quota, usage log); one copy per call
     with ThreadPoolExecutor(max_workers=1 if model.startswith("local:") else 4) as ex:
-        results = list(ex.map(lambda j: call(j[0], j[2]), jobs))
+        results = list(ex.map(lambda j: ctx.copy().run(call, j[0], j[2]), jobs))
     rows = [{"question": item["question"], "A": results[2 * i], "B": results[2 * i + 1]} for i, item in enumerate(items)]
     summary = {}
     for arm in "AB":
