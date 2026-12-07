@@ -117,7 +117,8 @@ def _extractive(messages: list[dict]) -> Iterator[str]:
         snippet = ctx[:900]
         yield "Based on the retrieved documents:\n\n" + snippet
     else:
-        yield "No generative model is configured. Set OPENAI_API_KEY or enable the local model."
+        yield ("echo:extractive is a no-LLM fallback: it only returns retrieved document text, so it cannot "
+               "answer free-form prompts. Pick a generative model (local, OpenAI or an open-source API).")
 
 
 def _openai_client(provider: str):
