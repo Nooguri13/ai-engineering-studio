@@ -280,7 +280,7 @@ def _route(web: DemoWeb, internet: bool):
         if not internet:
             return route.abort("blockedbyclient")
         try:
-            final, status, headers, body = fetch_public(req.method, req.url, req.headers, req.post_data_buffer)
+            final, status, headers, body = fetch_public(req.method, req.url, req.all_headers(), req.post_data_buffer)
         except (Blocked, httpx.HTTPError):
             return route.abort("blockedbyclient")
         if final != req.url and req.resource_type == "document":
