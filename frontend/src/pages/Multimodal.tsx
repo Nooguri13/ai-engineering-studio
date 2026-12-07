@@ -76,7 +76,7 @@ export default function Multimodal() {
             {status && <span className="chip">{status.images} images · {status.models.embedding}</span>}
             <button className="btn-ghost" disabled={!!busy} onClick={() => run('Captioning and embedding sample images…', async () => { await api.post('/vision/samples'); await refresh() })}>Load sample images</button>
             <label className="btn-ghost cursor-pointer"><ImagePlus className="h-4 w-4" />Add image
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Captioning and indexing…', async () => { await api.form('/vision/images', fileForm(f, { provider })); await refresh() }) }} />
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Captioning and indexing…', async () => { await api.form('/vision/images', fileForm(f, { provider: 'local' })); await refresh() }) }} />
             </label>
           </div>
         </div>
