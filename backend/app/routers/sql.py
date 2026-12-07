@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.providers.llm import list_models
 from app.sql import agent, db
 
 router = APIRouter(prefix="/api/sql", tags=["text-to-sql"])
@@ -18,6 +19,11 @@ EXAMPLES = [
     "Which customers have never placed an order?",
     "What share of orders were refunded each month?",
 ]
+
+
+def _check_model(model: str | None) -> None:
+    if model and model not in {m.id for m in list_models()}:
+        raise HTTPException(400, f"Unknown model '{model}'.")
 
 
 class AskReq(BaseModel):
@@ -40,6 +46,7 @@ def schema():
 
 @router.post("/ask")
 def ask(req: AskReq):
+    _check_model(req.model)
     try:
         return agent.ask(req.question, req.model)
     except ValueError as e:
@@ -59,6 +66,7 @@ def run(req: RunReq):
 @router.post("/benchmark")
 def benchmark(req: BenchReq):
     """Execution accuracy: run generated and gold SQL, compare result sets."""
+    _check_model(req.model)
     rows = []
     for item in json.loads(EVAL.read_text()):
         gold = db.run_sql(item["sql"])
