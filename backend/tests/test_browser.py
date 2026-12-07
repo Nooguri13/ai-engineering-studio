@@ -147,6 +147,37 @@ def test_agent_recovers_and_stops(monkeypatch):
     assert res["status"] == "stuck" and len(res["steps"]) == 3
 
 
+def test_agent_follows_new_tab_and_honours_stop(monkeypatch):
+    scripted(monkeypatch, [lambda p: {"action": "click", "id": find(p, r'link "Help center"')},
+                           {"action": "done", "answer": "ok"}])
+    res = ag.run_task("open help", "https://shop.demo/", "x", 5, screenshots=False)
+    assert res["final_url"] == "https://help.demo/" and res["steps"][1]["url"] == "https://help.demo/"
+    stop = {"now": False}
+
+    def chat(messages, model, **kw):
+        stop["now"] = True  # Stop arrives while the model is thinking
+        return SimpleNamespace(text='{"action": "click", "id": 1}', cost_usd=0.0, input_tokens=1, output_tokens=1,
+                               latency_ms=1.0)
+    monkeypatch.setattr(ag, "chat", chat)
+    res = ag.run_task("x", "https://help.demo/", "x", 5, screenshots=False, should_stop=lambda: stop["now"])
+    assert res["status"] == "cancelled" and res["steps"] == [] and res["final_url"] == "https://help.demo/"
+
+
+def test_graders_need_the_exact_result():
+    price, ret, flight = (BY_ID[k]["check"] for k in ("price-lookup", "return-window", "cheapest-flight"))
+    assert price({}, "It costs $1,099.00")[0] and not price({}, "$11,099")[0]
+    assert ret({}, "30 days")[0] and not ret({}, "130 days")[0]
+    assert flight({}, "$219 on 2027-03-14")[0] and not flight({}, "$2,190")[0]
+    order = {"items": {"sleeve-14": 1}, "shipping": "standard", "name": "Alan Turing", "email": "bob@example.com"}
+    assert not BY_ID["fix-cart"]["check"]({"shop.demo": {"orders": [order]}}, "")[0]
+    assert BY_ID["fix-cart"]["check"]({"shop.demo": {"orders": [order | {"email": "alan@example.com"}]}}, "")[0]
+    ticket = {"category": "Hardware", "subject": "Broken hinge", "message": "The left hinge of my Nimbus 14 cracked."}
+    check = BY_ID["support-ticket"]["check"]
+    assert check({"help.demo": {"tickets": [ticket]}}, "")[0]
+    assert not check({"help.demo": {"tickets": [ticket | {"subject": "Hinge"}]}}, "")[0]
+    assert not check({"help.demo": {"tickets": [ticket | {"message": "help"}]}}, "")[0]
+
+
 def _events(resp):
     return [(m.group(1), json.loads(m.group(2))) for m in re.finditer(r"event: (\w+)\ndata: (.*)\n", resp.text)]
 
