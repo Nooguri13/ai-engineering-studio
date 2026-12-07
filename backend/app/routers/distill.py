@@ -18,6 +18,7 @@ class GenReq(BaseModel):
     name: str
     teacher: str
     per_category: int = Field(8, ge=2, le=20, description="Tickets to write per category (4 categories)")
+    overwrite: bool = Field(False, description="Replace an existing dataset with the same name")
     label_check: bool = Field(False, description="Teacher re-labels each ticket; disagreements are dropped. Off by default: a weak teacher mislabels many good rows")
     evaluate_teacher: bool = Field(True, description="Also score the teacher itself on the real test tickets")
 
@@ -46,8 +47,10 @@ def info():
 def generate(req: GenReq):
     if req.teacher not in {t["id"] for t in _teachers()}:
         raise HTTPException(400, f"Unknown or unavailable teacher '{req.teacher}'")
+    if not req.overwrite and (distill.datasets_dir() / f"{req.name}.json").exists():
+        raise HTTPException(409, f"A dataset named '{req.name}' already exists; pick another name or confirm replacing it")
     try:
-        job = distill.start_generation(req.name, req.teacher, req.model_dump(exclude={"name", "teacher"}))
+        job = distill.start_generation(req.name, req.teacher, req.model_dump(exclude={"name", "teacher", "overwrite"}))
     except RuntimeError as e:
         raise HTTPException(409, str(e)) from e
     return job.public()

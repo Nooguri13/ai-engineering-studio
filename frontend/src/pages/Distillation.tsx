@@ -86,8 +86,10 @@ export default function Distillation() {
 
   const generate = async () => {
     setError(null)
+    const overwrite = datasets.some((d) => d.name === setName)
+    if (overwrite && !window.confirm(`Replace the existing dataset "${setName}"?`)) return
     try {
-      const j = await api.post<GenJob>('/distill/generate', { name: setName, teacher, per_category: perCat, label_check: labelCheck, evaluate_teacher: evalTeacher })
+      const j = await api.post<GenJob>('/distill/generate', { name: setName, teacher, per_category: perCat, label_check: labelCheck, evaluate_teacher: evalTeacher, overwrite })
       setGen(j); pollGen(j.id)
     } catch (e) { setError((e as Error).message) }
   }
