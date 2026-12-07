@@ -6,7 +6,7 @@ from app.browser.sites import PRODUCTS
 
 def _answer_has(answer: str, value: float) -> bool:
     """True if the answer states this number as a whole number, so 1099 doesn't match "$11,099"."""
-    nums = re.findall(r"\d{1,3}(?:[,\s\u00a0\u202f]\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?", answer)
+    nums = re.findall(r"\d{1,3}(?:[,\s\u00a0\u202f]\d{3}(?!\d))+(?:\.\d+)?|\d+(?:\.\d+)?", answer)
     return any(float(re.sub(r"[,\s\u00a0\u202f]", "", n)) == value for n in nums)
 
 
