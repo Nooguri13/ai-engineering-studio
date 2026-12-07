@@ -10,6 +10,8 @@ from datetime import date, timedelta
 from app.config import get_settings
 
 MAX_ROWS = 500
+MAX_VALUE_BYTES = 1_000_000
+CACHE_KB = 8_000
 TIMEOUT_S = 3.0
 _lock = threading.Lock()
 
@@ -99,7 +101,8 @@ def _authorize(action, *_):
 
 def run_sql(sql: str, max_rows: int = MAX_ROWS) -> dict:
     """Execute one read-only SELECT. Defense in depth: read-only file handle, an authorizer that denies anything
-    but reads (no PRAGMA/ATTACH/writes), a single-statement API, a wall-clock limit and a row cap."""
+    but reads (no PRAGMA/ATTACH/writes), a single-statement API, a wall-clock limit, a row cap, and memory bounds
+    (1 MB max string/blob, so e.g. group_concat(randomblob(...)) fails fast; page cache capped; sorts spill to disk)."""
     ensure_db()
     sql = sql.strip().rstrip(";").strip()
     if not sql:
@@ -107,6 +110,9 @@ def run_sql(sql: str, max_rows: int = MAX_ROWS) -> dict:
     con = sqlite3.connect(f"file:{db_path()}?mode=ro", uri=True, check_same_thread=False)
     deadline = time.monotonic() + TIMEOUT_S
     con.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
+    con.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_BYTES)
+    con.execute("PRAGMA temp_store = FILE")
+    con.execute(f"PRAGMA cache_size = -{CACHE_KB}")
     con.set_authorizer(_authorize)
     start = time.perf_counter()
     try:

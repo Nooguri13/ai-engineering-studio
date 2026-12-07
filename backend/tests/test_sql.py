@@ -3,7 +3,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.sql import agent
+from app.sql import agent, db
 
 client = TestClient(app)
 
@@ -51,3 +51,8 @@ def test_benchmark_rules_handle_simple_questions_only():
     assert by_q["Total revenue by category"]["correct"]
     assert not by_q["Which customers have never placed an order?"]["correct"]
     assert 0.4 <= r["accuracy"] < 1.0
+
+
+def test_sandbox_bounds_memory():
+    with pytest.raises(ValueError, match="too big"):
+        db.run_sql("SELECT group_concat(randomblob(100000)) FROM orders")
