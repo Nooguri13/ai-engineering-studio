@@ -32,6 +32,13 @@ def _has_answer(reference: str, output: str) -> bool:
     return len(ref & words(output)) >= len(ref) / 2
 
 
+def split_by_prompt(pairs: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Held-out prompts never appear in training, even when several pairs share a prompt."""
+    train_p, eval_p = lora.train_eval_split(list(dict.fromkeys(p["prompt"] for p in pairs)))
+    held = set(eval_p)
+    return [p for p in pairs if p["prompt"] not in held], [p for p in pairs if p["prompt"] in held]
+
+
 def sample_pairs() -> dict:
     return json.loads((lora.SAMPLES / "preference_pairs.json").read_text())
 
@@ -188,7 +195,7 @@ def _run(job: lora.Job, train: list[dict], evals: list[dict]) -> None:
 def start_job(name: str, base_model: str, pairs: list[dict], params: dict) -> lora.Job:
     if not lora._train_lock.acquire(blocking=False):
         raise RuntimeError("A training job is already running; wait for it or cancel it")
-    train, evals = lora.train_eval_split(pairs)
+    train, evals = split_by_prompt(pairs)
     job = lora.Job(name=name, base_model=base_model, params={**params, "method": "preference"}, owner=user_scope())
     lora.JOBS[job.id] = job
     threading.Thread(target=contextvars.copy_context().run, args=(_run, job, train, evals), daemon=True).start()
