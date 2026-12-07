@@ -30,9 +30,8 @@ def check_schema(schema: dict) -> None:
             for key, val in node.items():
                 if key == "pattern" and isinstance(val, str):
                     _check_regex(val)
-                elif key == "patternProperties" and isinstance(val, dict):
-                    for p in val:
-                        _check_regex(p)
+                elif key == "patternProperties":  # also rerun by additionalProperties, outside our regex timeout
+                    raise ValueError("patternProperties isn't supported in the playground; use properties")
                 walk(val)
         elif isinstance(node, list):
             for item in node:
@@ -84,11 +83,19 @@ def _python_literals(t: str) -> str:
     return re.sub(r"\bTrue\b", "true", re.sub(r"\bFalse\b", "false", re.sub(r"\bNone\b", "null", t)))
 
 
+def _no_constant(name: str):
+    raise json.JSONDecodeError(f"{name} is not valid JSON", name, 0)
+
+
+def _loads(text: str):
+    return json.loads(text, parse_constant=_no_constant)
+
+
 def extract_json(text: str) -> tuple[object, list[str]]:
     """Find the JSON value in a model reply. Returns (value, repairs applied); raises ParseError."""
     body = text.strip()
     try:
-        return json.loads(body), []  # already valid JSON, scalars included
+        return _loads(body), []  # already valid JSON, scalars included
     except json.JSONDecodeError:
         pass
     repairs = []
@@ -96,7 +103,7 @@ def extract_json(text: str) -> tuple[object, list[str]]:
         body = m.group(1).strip()
         repairs.append("removed Markdown code fence")
         try:
-            return json.loads(body), repairs
+            return _loads(body), repairs
         except json.JSONDecodeError:
             pass
     starts = [i for i in (body.find("{"), body.find("[")) if i >= 0]
@@ -109,7 +116,7 @@ def extract_json(text: str) -> tuple[object, list[str]]:
     if start > 0 or body[start + len(chunk):].strip():
         repairs.append("ignored text around the JSON")
     try:
-        return json.loads(chunk), repairs
+        return _loads(chunk), repairs
     except json.JSONDecodeError as first:
         fixed = chunk
         if '"' not in fixed and "'" in fixed:
@@ -122,7 +129,7 @@ def extract_json(text: str) -> tuple[object, list[str]]:
                 fixed = new
                 repairs.append(name)
         try:
-            return json.loads(fixed), repairs
+            return _loads(fixed), repairs
         except json.JSONDecodeError:
             raise ParseError(f"Invalid JSON: {first.msg} at line {first.lineno} column {first.colno}") from first
 
@@ -149,37 +156,21 @@ def _search(pattern: str, text: str) -> bool:
 
 
 def _pattern(validator, pattern, instance, schema):
-    if validator.is_type(instance, "string"):
-        try:
-            if not _search(pattern, instance):
-                yield ValidationError(f"{instance!r} does not match {pattern!r}")
-        except _SlowRegex:
-            yield ValidationError(f"Pattern {pattern[:40]!r} took too long to match; simplify the regex")
-
-
-def _pattern_properties(validator, patterns, instance, schema):
-    if not validator.is_type(instance, "object"):
-        return
-    for pattern, sub in patterns.items():
-        for k, v in instance.items():
-            try:
-                hit = _search(pattern, k)
-            except _SlowRegex:
-                yield ValidationError(f"Pattern {pattern[:40]!r} took too long to match; simplify the regex")
-                return
-            if hit:
-                yield from validator.descend(v, sub, path=k, schema_path=pattern)
+    if validator.is_type(instance, "string") and not _search(pattern, instance):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
 
 
 # Regexes run with a time limit (user schemas can hold patterns that backtrack forever), and $ref never leaves the
 # schema: an empty registry has no retriever, so remote URLs are not fetched.
-_Validator = validators.extend(Draft202012Validator, {"pattern": _pattern, "patternProperties": _pattern_properties})
+_Validator = validators.extend(Draft202012Validator, {"pattern": _pattern})
 
 
 def validate(value: object, schema: dict, limit: int = 20) -> list[dict]:
     v = _Validator(schema, format_checker=FormatChecker(), registry=Registry())
     try:
         errs = sorted(v.iter_errors(value), key=lambda e: list(map(str, e.absolute_path)))
+    except _SlowRegex as e:  # abort the whole validation: an error inside `not` would otherwise count as a pass
+        return [{"path": "$", "message": f"Pattern {str(e)[:40]!r} took too long to match; simplify the regex"}]
     except Unresolvable as e:
         return [{"path": "$", "message": f"Can't resolve {getattr(e, 'ref', e)}; only references inside the schema are allowed"}]
     return [{"path": _path(e.absolute_path), "message": e.message[:300]} for e in errs[:limit]]
