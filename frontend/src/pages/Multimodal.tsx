@@ -75,16 +75,16 @@ export default function Multimodal() {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {status && <span className="chip">{status.images} images · {status.models.embedding}</span>}
             <button className="btn-ghost" disabled={!!busy} onClick={() => run('Captioning and embedding sample images…', async () => { await api.post('/vision/samples'); await refresh() })}>Load sample images</button>
-            <label className="btn-ghost cursor-pointer"><ImagePlus className="h-4 w-4" />Add image
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Captioning and indexing…', async () => { await api.form('/vision/images', fileForm(f, { provider: 'local' })); await refresh() }) }} />
+            <label className="btn-ghost cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500"><ImagePlus className="h-4 w-4" />Add image
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Captioning and indexing…', async () => { await api.form('/vision/images', fileForm(f, { provider: 'local' })); await refresh() }) }} />
             </label>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <input className="input max-w-md" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget.nextElementSibling as HTMLButtonElement | null)?.click() }} placeholder="Describe the image you want" />
           <button className="btn" disabled={!!busy || !query.trim()} onClick={() => run('Searching…', async () => setResults((await api.post<{ results: Img[] }>('/vision/search', { query, k: 8 })).results))}><Search className="h-4 w-4" />Search by text</button>
-          <label className="btn-ghost cursor-pointer">Search by image
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Searching…', async () => setResults((await api.form<{ results: Img[] }>('/vision/search/image', fileForm(f, { k: '8' }))).results)) }} />
+          <label className="btn-ghost cursor-pointer focus-within:ring-2 focus-within:ring-indigo-500">Search by image
+            <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('Searching…', async () => setResults((await api.form<{ results: Img[] }>('/vision/search/image', fileForm(f, { k: '8' }))).results)) }} />
           </label>
           {results && <button className="btn-ghost" onClick={() => setResults(null)}>Show gallery</button>}
         </div>
