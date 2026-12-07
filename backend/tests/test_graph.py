@@ -46,7 +46,7 @@ def test_llm_extraction_requires_generative_model():
 
 def test_deleting_a_document_drops_the_graph():
     client.post("/api/graph/load-samples")
-    doc = next(d for d in client.get("/api/rag/documents").json() if d["source"] == "maya_chen.md")
+    doc = next(d for d in client.get("/api/rag/documents").json()["documents"] if d["source"] == "maya_chen.md")
     client.delete(f"/api/rag/documents/{doc['doc_id']}")
     assert client.get("/api/graph/stats").json()["built"] is False
     assert client.post("/api/graph/load-samples").json()["graph"]["nodes"] > 10
