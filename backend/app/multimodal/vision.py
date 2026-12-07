@@ -11,7 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.config import get_settings
 from app.core.costs import IMAGE_PRICING, estimate_cost
@@ -57,7 +57,7 @@ def open_image(data: bytes) -> Image.Image:
         img = Image.open(io.BytesIO(data))
         if img.width * img.height > MAX_PIXELS:
             raise ValueError("Image is too large")
-        return img.convert("RGB")
+        return ImageOps.exif_transpose(img).convert("RGB")
     except (OSError, Image.DecompressionBombError) as e:
         raise ValueError("Not a valid image file") from e
 
