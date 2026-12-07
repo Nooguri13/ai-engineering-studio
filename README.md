@@ -31,6 +31,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Forecasting | Forecast a daily metric (sample or CSV) with naive, seasonal-naive, Holt-Winters and Fourier-regression models; rolling-origin backtest; anomaly alerts and CUSUM level shifts | Seasonality, prediction intervals, backtesting, MAE/sMAPE/MASE, robust z-score, change-point detection |
 | Model Optimization | Benchmarks fp32, int8 dynamic, simulated 4-bit, ONNX Runtime fp32/int8 on a real encoder and a small LLM; serving memory planner | Quantization, ONNX export, speed vs accuracy, perplexity, KV cache |
 | Multi-agent + MCP | LangGraph planner, researcher, writer and critic with a revision loop; the Studio's tools served over MCP (Streamable HTTP at `/api/mcp` and stdio) | Multi-agent orchestration, reflection, Model Context Protocol |
+| Structured Outputs | JSON-schema playground (editable schema, lenient parsing, validation errors by path), retry-with-errors loop, native strict mode / JSON mode, constrained decoding on the local model, typed function calling with a tool trace, and a benchmark across strategies | JSON Schema, structured generation, tool calling, argument validation, field accuracy |
 
 ## Architecture
 
@@ -140,4 +141,5 @@ Backend tests cover every module: RAG, advanced retrieval, GraphRAG, Text-to-SQL
 12. **Fine-tuning**: train a LoRA adapter in Fine-tuning Lab and compare base vs fine-tuned answers.
 13. **LLMOps**: on the LLMOps page, save a prompt version, run it twice to see a cache hit, then A/B test v1 vs v2.
 14. **Model optimization**: run the Model Optimization benchmarks, then read `backend/app/optim/quant.py` to see how int8 and 4-bit quantization work.
-15. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
+15. **Structured outputs**: on the Structured Outputs page, run the invoice preset with `prompt`, `retry` and `constrained`, then read `backend/app/structured/constrained.py` to see how a decoder that only offers schema-legal tokens makes even a 0.5B model's JSON always valid.
+16. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs, and turn on `AUTH_MODE=supabase`.
