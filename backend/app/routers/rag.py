@@ -1,3 +1,4 @@
+from starlette.concurrency import run_in_threadpool
 import json
 from pathlib import Path
 
@@ -35,12 +36,13 @@ class ChatReq(BaseModel):
 
 @router.post("/upload")
 async def upload(files: list[UploadFile] = File(...)):
-    results = []
+    texts = []
     for f in files:
         try:
-            results.append(ingest_text(extract_text(f.filename, await f.read()), f.filename))
+            texts.append((extract_text(f.filename, await f.read()), f.filename))
         except ValueError as e:
             raise HTTPException(400, f"{f.filename}: {e}") from e
+    results = [await run_in_threadpool(ingest_text, text, name) for text, name in texts]
     return {"ingested": results}
 
 
