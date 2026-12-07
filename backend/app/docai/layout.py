@@ -174,6 +174,7 @@ def ocr_segments(img: Image.Image, scale: float) -> tuple[list[Seg], list[Table]
     tables, used = [], set()
     for bbox, ys, xs in _ruled_tables(gray):
         rows = [["" for _ in range(len(xs) - 1)] for _ in range(len(ys) - 1)]
+        claimed = set()
         for k, (x0, y0, x1, y1, text, _) in enumerate(boxes):
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             if not _inside(cx, cy, bbox):
@@ -182,10 +183,11 @@ def ocr_segments(img: Image.Image, scale: float) -> tuple[list[Seg], list[Table]
             c = next((j for j in range(len(xs) - 1) if xs[j] <= cx < xs[j + 1]), None)
             if r is not None and c is not None:
                 rows[r][c] = f"{rows[r][c]} {text}".strip()
-                used.add(k)
+                claimed.add(k)
         rows = [r for r in rows if any(r)]
-        if len(rows) >= 2:
+        if len(rows) >= 2:  # a grid with one filled row is more likely a box around text; keep that text as text
             tables.append(Table(tuple(v / scale for v in bbox), rows))
+            used |= claimed
     segs = [Seg(x0 / scale, y0 / scale, x1 / scale, y1 / scale, text, round((y1 - y0) / scale * 0.8, 1), conf=conf)
             for k, (x0, y0, x1, y1, text, conf) in enumerate(boxes) if k not in used and text]
     confs = [b[5] for b in boxes]
