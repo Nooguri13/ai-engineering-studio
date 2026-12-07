@@ -71,11 +71,8 @@ def documents():
 
 @router.delete("/documents/{doc_id}")
 def delete(doc_id: str):
-    store = get_vector_store()
-    source = next((d["source"] for d in store.documents() if d["doc_id"] == doc_id), None)
-    store.delete_doc(doc_id)
-    if source:
-        kg.remove_source(source)
+    get_vector_store().delete_doc(doc_id)
+    kg.remove_doc(doc_id)
     return {"deleted": doc_id}
 
 

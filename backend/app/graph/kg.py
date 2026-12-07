@@ -92,22 +92,22 @@ def _mentions(sent: str, mid_sentence: set[str]) -> list[tuple[int, int, str]]:
 
 def extract_rule_based(chunks: list[dict]) -> list[dict]:
     """Return triples [{subject, relation, object, evidence, source}]."""
-    sents = [(s, c["metadata"].get("source", "")) for c in chunks for s in sentences(c["text"])]
-    mid = {key(m.group(0)) for s, _ in sents for m in re.finditer(r"(?<!^)(?<![.!?]\s)\b[A-Z][\w\-]+", s)}
+    sents = [(s, c["metadata"].get("source", ""), c["metadata"].get("doc_id", "")) for c in chunks for s in sentences(c["text"])]
+    mid = {key(m.group(0)) for s, *_ in sents for m in re.finditer(r"(?<!^)(?<![.!?]\s)\b[A-Z][\w\-]+", s)}
     triples = []
-    for sent, source in sents:
+    for sent, source, doc_id in sents:
         ms = _mentions(sent, mid)
         for (s1, e1, n1), (s2, e2, n2) in itertools.pairwise(ms):
             if key(n1) == key(n2):
                 continue
             rel = _clean_relation(sent[e1:s2])
             triples.append({"subject": n1, "relation": rel or "related to", "object": n2,
-                            "evidence": sent, "source": source, "weak": rel is None})
+                            "evidence": sent, "source": source, "doc_id": doc_id, "weak": rel is None})
         if len(ms) > 2:  # non-adjacent co-occurrence edges, weak
             for (_, _, a), (_, _, b) in itertools.combinations(ms, 2):
                 if key(a) != key(b):
                     triples.append({"subject": a, "relation": "related to", "object": b,
-                                    "evidence": sent, "source": source, "weak": True})
+                                    "evidence": sent, "source": source, "doc_id": doc_id, "weak": True})
     return triples
 
 
@@ -121,7 +121,7 @@ def extract_llm(chunks: list[dict], model: str) -> tuple[list[dict], float]:
             if len(parts) == 3 and all(parts) and all(len(p) < 60 for p in parts):
                 triples.append({"subject": parts[0], "relation": parts[1].lower(), "object": parts[2],
                                 "evidence": f"{parts[0]} {parts[1]} {parts[2]}.", "source": c["metadata"].get("source", ""),
-                                "weak": False})
+                                "doc_id": c["metadata"].get("doc_id", ""), "weak": False})
     return triples, cost
 
 
@@ -161,15 +161,17 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
             if t["weak"] and not e["weak"]:
                 continue
             if e["weak"] and not t["weak"]:
-                e.update(relation=t["relation"], weak=False, evidence=[], weight=0.0)
+                e.update(relation=t["relation"], weak=False, evidence=[], docs=[], weight=0.0)
             elif not t["weak"] and t["relation"] not in e["relation"].split("; "):
                 e["relation"] += f"; {t['relation']}"
         else:
-            g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], weight=0.0)
+            g.add_edge(a, b, relation=t["relation"], weak=t["weak"], evidence=[], docs=[], weight=0.0)
         e = g.edges[a, b]
         e["weight"] += 0.3 if t["weak"] else 1.0
         if len(e["evidence"]) < 3 and not any(ev["text"] == t["evidence"] for ev in e["evidence"]):
-            e["evidence"].append({"text": t["evidence"], "source": t["source"]})
+            e["evidence"].append({"text": t["evidence"], "source": t["source"], "doc_id": t["doc_id"]})
+        if t["doc_id"] not in e["docs"]:
+            e["docs"].append(t["doc_id"])
     for n in g.nodes:
         g.nodes[n]["label"] = labels[n].most_common(1)[0][0]
         g.nodes[n]["sources"] = sorted({ev["source"] for _, _, d in g.edges(n, data=True) for ev in d["evidence"]}
@@ -183,7 +185,7 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     pos = nx.spring_layout(und.subgraph(top), seed=42, k=1.2 / max(len(top), 1) ** 0.5, weight="weight") if top else {}
     for n, (x, y) in pos.items():
         g.nodes[n]["x"], g.nodes[n]["y"] = round(float(x), 4), round(float(y), 4)
-    g.graph.update(extractor=extractor, sources=sorted({c["metadata"]["source"] for c in chunks}))
+    g.graph.update(extractor=extractor, doc_ids=sorted({c["metadata"].get("doc_id", "") for c in chunks}))
     names = list(g.nodes)
     emb = embed_texts([g.nodes[n]["label"] for n in names]) if names else []
     with _lock:
@@ -197,20 +199,22 @@ def _save(g: nx.DiGraph) -> None:
     (get_settings().data_dir / "knowledge_graph.json").write_text(json.dumps(nx.node_link_data(g, edges="links")))
 
 
-def remove_source(source: str) -> None:
-    """Drop facts whose only evidence came from a deleted document, keeping the rest (including LLM-extracted facts)."""
+def remove_doc(doc_id: str) -> None:
+    """Drop facts supported only by a deleted document; facts also found in other documents stay."""
     g = get_graph()
     if g is None:
         return
     with _lock:
         for a, b, d in list(g.edges(data=True)):
-            d["evidence"] = [ev for ev in d["evidence"] if ev["source"] != source]
-            if not d["evidence"]:
+            d["docs"] = [x for x in d.get("docs", []) if x != doc_id]
+            d["evidence"] = [ev for ev in d["evidence"] if ev.get("doc_id") != doc_id]
+            if not d["docs"]:
                 g.remove_edge(a, b)
         g.remove_nodes_from([n for n in list(g.nodes) if g.degree(n) == 0])
         for n in g.nodes:
-            g.nodes[n]["sources"] = [s for s in g.nodes[n].get("sources", []) if s != source]
-        g.graph["sources"] = [s for s in g.graph.get("sources", []) if s != source]
+            g.nodes[n]["sources"] = sorted({ev["source"] for *_, d in [*g.out_edges(n, data=True), *g.in_edges(n, data=True)]
+                                            for ev in d["evidence"]})
+        g.graph["doc_ids"] = [x for x in g.graph.get("doc_ids", []) if x != doc_id]
         for n in [n for n in _node_emb if n not in g]:
             del _node_emb[n]
         _save(g)
@@ -219,7 +223,7 @@ def remove_source(source: str) -> None:
 def is_stale() -> bool:
     """True when the knowledge base has documents the graph was not built from."""
     g = get_graph()
-    return g is None or not {d["source"] for d in get_vector_store().documents()} <= set(g.graph.get("sources", []))
+    return g is None or not {d["doc_id"] for d in get_vector_store().documents()} <= set(g.graph.get("doc_ids", []))
 
 
 def reset() -> None:
