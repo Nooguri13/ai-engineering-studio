@@ -50,7 +50,7 @@ def test_cusum_ignores_single_spikes():
 def test_csv_upload_and_custom_series():
     csv = "day,sales\n" + "\n".join(f"2025-01-{d:02d},{100 + d}" for d in range(1, 32)) + "\n2025-02-02,140\n"
     up = client.post("/api/forecast/upload", files={"file": ("s.csv", csv, "text/csv")}).json()
-    assert len(up["dates"]) == 33 and up["values"][31] == 135.5  # 2025-02-01 interpolated
+    assert len(up["dates"]) == 33 and up["values"][31] == 131  # 2025-02-01 forward-filled
     r = client.post("/api/forecast/run", json={"series": {"dates": up["dates"], "values": up["values"]}, "model": "naive", "horizon": 3}).json()
     assert r["forecast"] == [140.0] * 3
     assert client.post("/api/forecast/upload", files={"file": ("x.csv", "a,b\nx,y\n", "text/csv")}).status_code == 400

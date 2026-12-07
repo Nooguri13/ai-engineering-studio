@@ -48,7 +48,7 @@ def parse_csv(raw: bytes) -> dict:
     df = df[[date_col, num_col]].dropna()
     df[date_col] = pd.to_datetime(df[date_col], format="mixed")
     df = df.sort_values(date_col).groupby(df[date_col].dt.date)[num_col].sum()
-    df = df.reindex(pd.date_range(df.index.min(), df.index.max()).date).interpolate(limit_direction="both")
+    df = df.reindex(pd.date_range(df.index.min(), df.index.max()).date).ffill()  # forward-fill: no future values leak into backtest training windows
     if not 30 <= len(df) <= 5000:
         raise ValueError(f"Need between 30 and 5000 days of data, got {len(df)}.")
     return {"name": f"{num_col} (uploaded)", "dates": [d.isoformat() for d in df.index], "values": df.round(4).tolist()}
