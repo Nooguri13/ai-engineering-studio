@@ -109,3 +109,10 @@ def test_refunded_customers_and_ranked_months():
     sql = rule_based_sql("Top monthly revenue")
     assert "ORDER BY 2 DESC LIMIT 10" in sql
     assert "ORDER BY 1" in rule_based_sql("Revenue by month")
+
+
+def test_signup_status_word_and_ranked_period_chart():
+    from app.sql.agent import chart_spec, rule_based_sql
+    assert "o.status" not in rule_based_sql("How many customers completed signup?")
+    assert chart_spec(["month", "revenue"], [["2024-05", 9], ["2024-01", 8], ["2024-03", 7]])["type"] == "bar"
+    assert chart_spec(["month", "revenue"], [["2024-01", 9], ["2024-02", 8], ["2024-03", 7]])["type"] == "line"
