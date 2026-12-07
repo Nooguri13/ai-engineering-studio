@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, FileCode2,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -27,6 +27,7 @@ import Multimodal from './pages/Multimodal'
 import BrowserExtension from './pages/BrowserExtension'
 import AdvancedRAG from './pages/AdvancedRAG'
 import GraphRAG from './pages/GraphRAG'
+import CodeRAG from './pages/CodeRAG'
 import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
@@ -36,6 +37,7 @@ const PAGES = [
   { id: 'rag', label: 'RAG Knowledge Base', icon: Database, el: KnowledgeBase, group: 'Generative AI' },
   { id: 'advanced-rag', label: 'Advanced RAG', icon: Layers, el: AdvancedRAG, group: 'Generative AI' },
   { id: 'graphrag', label: 'GraphRAG', icon: GitFork, el: GraphRAG, group: 'Generative AI' },
+  { id: 'code-rag', label: 'Code RAG', icon: FileCode2, el: CodeRAG, group: 'Generative AI' },
   { id: 'embeddings', label: 'Embedding Explorer', icon: Network, el: EmbeddingMap, group: 'Generative AI' },
   { id: 'voice', label: 'Voice Assistant', icon: AudioLines, el: VoiceAssistant, group: 'Generative AI' },
   { id: 'vision', label: 'Multimodal', icon: ImageIcon, el: Multimodal, group: 'Generative AI' },
