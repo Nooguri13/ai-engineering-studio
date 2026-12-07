@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, Sparkles, Swords, Tags,
+  AudioLines, Bot, Brain, Calculator, Database, FlaskConical, LayoutDashboard, Network, ShieldAlert, ShieldCheck, Sparkles, Swords, Tags,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -15,6 +15,7 @@ import Recommendations from './pages/Recommendations'
 import Anomaly from './pages/Anomaly'
 import Costs from './pages/Costs'
 import EmbeddingMap from './pages/EmbeddingMap'
+import Evaluation from './pages/Evaluation'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -25,6 +26,7 @@ const PAGES = [
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
+  { id: 'evals', label: 'Evals & Guardrails', icon: ShieldCheck, el: Evaluation, group: 'LLM Engineering' },
   { id: 'classify', label: 'Classification', icon: Tags, el: Classifier, group: 'Machine Learning' },
   { id: 'recs', label: 'Recommendations', icon: Sparkles, el: Recommendations, group: 'Machine Learning' },
   { id: 'anomaly', label: 'Anomaly Detection', icon: ShieldAlert, el: Anomaly, group: 'Machine Learning' },

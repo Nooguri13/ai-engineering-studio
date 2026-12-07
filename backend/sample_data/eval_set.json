@@ -1,0 +1,12 @@
+[
+  {"question": "How does Isolation Forest detect anomalies?", "expected_source": "classical_ml.md"},
+  {"question": "How do recommendation systems combine content-based and collaborative filtering?", "expected_source": "classical_ml.md"},
+  {"question": "How can text be classified using embeddings?", "expected_source": "classical_ml.md"},
+  {"question": "What is the difference between pre-training and fine-tuning a language model?", "expected_source": "llms_and_models.md"},
+  {"question": "What are the trade-offs between closed and open-source models?", "expected_source": "llms_and_models.md"},
+  {"question": "How do token prices affect the cost of running an LLM application?", "expected_source": "llms_and_models.md"},
+  {"question": "What are the steps of a RAG pipeline?", "expected_source": "rag_and_embeddings.md"},
+  {"question": "What is an embedding and how is cosine similarity used?", "expected_source": "rag_and_embeddings.md"},
+  {"question": "How does Whisper turn speech into text?", "expected_source": "speech_and_audio.md"},
+  {"question": "How do voice agents combine speech-to-text, an LLM and text-to-speech?", "expected_source": "speech_and_audio.md"}
+]

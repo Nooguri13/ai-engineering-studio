@@ -6,7 +6,8 @@ import { ErrorBox, ModelSelect, PageHeader, Spinner, UsageBadge } from '../compo
 import { useSystem } from '../useSystem'
 
 type Doc = { doc_id: string; source: string; category: string; chunks: number }
-type Msg = { role: 'user' | 'assistant'; content: string; sources?: Hit[]; usage?: Usage }
+type Guard = { pii: { type: string }[]; redacted: string; blocked: boolean; injection: { score: number } }
+type Msg = { role: 'user' | 'assistant'; content: string; sources?: Hit[]; usage?: Usage; guard?: Guard; leaked?: number }
 
 export default function KnowledgeBase() {
   const { system, refresh } = useSystem()
@@ -17,6 +18,7 @@ export default function KnowledgeBase() {
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [paste, setPaste] = useState('')
+  const [guard, setGuard] = useState(true)
   const fileRef = useRef<HTMLInputElement>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -45,7 +47,9 @@ export default function KnowledgeBase() {
     setInput(''); setBusy('Thinking…'); setError(null)
     const patch = (fn: (m: Msg) => Msg) => setMsgs((all) => [...all.slice(0, -1), fn(all[all.length - 1])])
     try {
-      await streamSSE('/rag/chat', { question: q, model, history }, (ev, data) => {
+      await streamSSE('/rag/chat', { question: q, model, history, guardrails: guard }, (ev, data) => {
+        if (ev === 'guardrails') patch((m) => ({ ...m, guard: data as Guard }))
+        if (ev === 'output_guardrails') patch((m) => ({ ...m, leaked: (data as { pii: unknown[] }).pii.length }))
         if (ev === 'sources') patch((m) => ({ ...m, sources: data as Hit[] }))
         if (ev === 'token') patch((m) => ({ ...m, content: m.content + (data as string) }))
         if (ev === 'error') setError(data as string)
@@ -87,7 +91,10 @@ export default function KnowledgeBase() {
         <div className="card flex min-h-[600px] flex-col xl:col-span-2">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="font-medium">Chat with your documents</h2>
-            {system && <ModelSelect models={system.models} value={model} onChange={setModel} />}
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-1.5 text-xs text-slate-400" title="Redact PII and block prompt injection before the LLM sees the question"><input type="checkbox" checked={guard} onChange={(e) => setGuard(e.target.checked)} />Guardrails</label>
+              {system && <ModelSelect models={system.models} value={model} onChange={setModel} />}
+            </div>
           </div>
           <div className="flex-1 space-y-4 overflow-y-auto pr-1">
             {!msgs.length && <p className="text-sm text-slate-500">Try asking: "What is RAG and which vector databases can I use?" or "How does Isolation Forest detect anomalies?"</p>}
@@ -95,7 +102,13 @@ export default function KnowledgeBase() {
               <div key={i} className={m.role === 'user' ? 'ml-auto max-w-[80%] rounded-xl bg-indigo-600/30 px-4 py-2 text-sm' : 'max-w-[95%] text-sm'}>
                 {m.role === 'assistant' ? (
                   <>
+                    {m.guard && (m.guard.blocked || m.guard.pii.length > 0) && (
+                      <div className="mb-2 rounded-lg border border-amber-800 bg-amber-950/30 px-2 py-1 text-xs text-amber-300">
+                        {m.guard.blocked ? `Guardrail blocked this request (injection similarity ${m.guard.injection.score.toFixed(2)})` : `Guardrail redacted ${m.guard.pii.map((p) => p.type).join(', ')} before sending: "${m.guard.redacted}"`}
+                      </div>
+                    )}
                     <div className="prose-sm"><ReactMarkdown>{m.content || '…'}</ReactMarkdown></div>
+                    {!!m.leaked && <div className="mt-1 text-xs text-amber-300">Output guardrail: the answer contains {m.leaked} PII item(s).</div>}
                     <UsageBadge usage={m.usage} />
                     {m.sources && m.sources.length > 0 && (
                       <details className="mt-2 text-xs text-slate-400">
