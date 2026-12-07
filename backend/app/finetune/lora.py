@@ -90,7 +90,7 @@ def evaluate(model, tok, examples: list[dict]) -> dict:
     model.eval()
     samples = []
     for ex in examples:
-        out = generate(model, tok, ex["prompt"])
+        out = generate(model, tok, ex["prompt"], len(tok(ex["completion"], add_special_tokens=False)["input_ids"]) + 8)
         samples.append({"prompt": ex["prompt"], "expected": ex["completion"], "output": out, "correct": _matches(out, ex["completion"])})
     return {"accuracy": round(sum(s["correct"] for s in samples) / max(len(samples), 1), 4), "samples": samples}
 
