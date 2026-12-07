@@ -1,7 +1,7 @@
 import concurrent.futures as cf
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.providers.llm import chat, list_models
 from app.rag.prompts import STRATEGIES, build_strategy_messages
@@ -18,7 +18,7 @@ class ChatReq(BaseModel):
 
 class CompareReq(BaseModel):
     prompt: str
-    models: list[str]
+    models: list[str] = Field(min_length=1, max_length=6)
     system: str = "You are a helpful assistant. Be concise."
     temperature: float = 0.3
     max_tokens: int = 256
@@ -53,7 +53,7 @@ def compare(req: CompareReq):
         except Exception as e:  # noqa: BLE001
             return {"model": m, "error": str(e)}
 
-    with cf.ThreadPoolExecutor(max_workers=len(req.models) or 1) as ex:
+    with cf.ThreadPoolExecutor(max_workers=len(req.models)) as ex:
         return {"results": list(ex.map(one, req.models))}
 
 
