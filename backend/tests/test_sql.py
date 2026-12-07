@@ -145,8 +145,12 @@ def test_exclusion_only_questions():
 
 def test_comma_after_exclusion_is_not_a_status_list():
     from app.sql.agent import rule_based_sql
-    sql = rule_based_sql("Excluding cancelled, completed orders by month")
-    assert "o.status = 'completed'" in sql
+    import pytest
+    for q in ("Excluding cancelled, completed orders by month",
+              "How many orders are left after excluding cancelled, refunded orders?",
+              "How many customers without refunded orders?"):
+        with pytest.raises(ValueError):
+            rule_based_sql(q)
 
 
 def test_refund_topic_with_unrelated_exclusion_is_rejected():

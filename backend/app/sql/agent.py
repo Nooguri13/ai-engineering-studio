@@ -73,6 +73,12 @@ def rule_based_sql(question: str) -> str:
     neg = r"\b(?:excluding|except|without|not|non-?|other than|ignoring)\s+(?:any\s+|the\s+)?" \
           r"(?:refunded|cancelled|completed)\b(?:\s+(?:or|and|nor)\s+(?:refunded|cancelled|completed)\b)*"
     excluded = sorted({st for m in re.finditer(neg, q) for st in re.findall(r"refunded|cancelled|completed", m.group(0))})
+    if re.search(neg + r"\s*,\s*(?:refunded|cancelled|completed)\b", q):
+        raise ValueError("It's ambiguous whether the status after the comma is also excluded. Use 'or' to exclude "
+                         "several statuses, or pick an LLM.")
+    if excluded and metric and metric[0] == "customers":
+        raise ValueError("Counting customers without a status is an anti-join the rule-based parser doesn't support. "
+                         "Pick an LLM.")
     named = re.sub(neg, " ", q)
     status = next((st for st in ("refunded", "cancelled", "completed") if re.search(rf"\b{st}\b", named)), None)
     if (status or excluded) and not order_ctx and status != "refunded":
