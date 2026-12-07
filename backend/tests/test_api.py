@@ -81,3 +81,14 @@ def test_prompt_lab():
     assert {s["id"] for s in strategies} >= {"zero-shot", "few-shot", "chain-of-thought"}
     r = client.post("/api/llm/prompt", json={"strategy": "few-shot", "input": "great!"}).json()
     assert r["rendered_messages"][-1]["content"].endswith("Text: great!\nSentiment:")
+
+
+def test_review_edge_cases():
+    from app.agent.router import _safe_eval
+    assert _safe_eval("2000000**2") == 4 * 10**12
+    with pytest.raises(ValueError):
+        _safe_eval("10**31")
+    r = client.post("/api/ml/classify/predict", json={"name": "bad name", "texts": ["hi"]})
+    assert r.status_code == 400
+    r = client.post("/api/llm/compare", json={"prompt": "hi", "models": ["echo:extractive"] * 7})
+    assert r.status_code != 422
