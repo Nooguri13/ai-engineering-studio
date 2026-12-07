@@ -383,16 +383,26 @@ def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, p
                 on_page(i + 1, len(pdf.pages))
 
 
-def analyze_image(data: bytes, max_side: int = 2400) -> tuple[list[PageResult], list[Image.Image]]:
-    img = Image.open(io.BytesIO(data)).convert("RGB")
-    if max(img.size) > max_side:
-        img.thumbnail((max_side, max_side))
-    t = time.perf_counter()
-    segs, tables, conf = ocr_segments(img, 1.0)
-    w, h = float(img.width), float(img.height)
-    pr = PageResult(1, w, h, "ocr", build_blocks(segs, tables, w, h, True, True), key_values(segs), conf,
-                    int((time.perf_counter() - t) * 1000))
-    return [pr], [img]
+def analyze_image(data: bytes, max_side: int = 2400, max_pages: int = 20) -> tuple[list[PageResult], list[Image.Image]]:
+    """OCR an image; every frame of a multipage TIFF becomes a page."""
+    from PIL import ImageSequence
+
+    src = Image.open(io.BytesIO(data))
+    n = getattr(src, "n_frames", 1)
+    if n > max_pages:
+        raise ValueError(f"The image has {n} pages; the limit is {max_pages}")
+    pages, previews = [], []
+    for i, frame in enumerate(ImageSequence.Iterator(src)):
+        img = frame.convert("RGB")
+        if max(img.size) > max_side:
+            img.thumbnail((max_side, max_side))
+        t = time.perf_counter()
+        segs, tables, conf = ocr_segments(img, 1.0)
+        w, h = float(img.width), float(img.height)
+        pages.append(PageResult(i + 1, w, h, "ocr", build_blocks(segs, tables, w, h, i == 0, True), key_values(segs), conf,
+                                int((time.perf_counter() - t) * 1000)))
+        previews.append(img)
+    return pages, previews
 
 
 def plain_text(data: bytes) -> str:
