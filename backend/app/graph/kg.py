@@ -139,6 +139,7 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     start = time.perf_counter()
     chunks = get_vector_store().all_chunks()
     if not chunks:
+        reset()
         raise ValueError("The knowledge base is empty. Load the samples or upload documents first.")
     cost = 0.0
     if extractor == "llm":
@@ -187,6 +188,14 @@ def build(extractor: str = "rules", model: str | None = None) -> dict:
     (get_settings().data_dir / "knowledge_graph.json").write_text(json.dumps(nx.node_link_data(g, edges="links")))
     return {**stats(), "extractor": extractor, "chunks": len(chunks), "triples": len(triples),
             "build_ms": round((time.perf_counter() - start) * 1000, 1), "cost_usd": round(cost, 6)}
+
+
+def reset() -> None:
+    """Drop the graph (e.g. after a document is deleted) so stale facts are never served."""
+    global _graph, _node_emb
+    with _lock:
+        _graph, _node_emb = None, {}
+        (get_settings().data_dir / "knowledge_graph.json").unlink(missing_ok=True)
 
 
 def get_graph() -> nx.DiGraph | None:
