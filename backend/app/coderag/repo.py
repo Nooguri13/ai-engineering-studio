@@ -29,21 +29,26 @@ def parse_url(url: str) -> tuple[str, str, str | None]:
 
 
 def download(owner: str, repo: str, ref: str | None) -> bytes:
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "ai-engineering-studio"}
-    if os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    url = f"https://api.github.com/repos/{owner}/{repo}/zipball/{ref or ''}".rstrip("/")
-    with httpx.Client(timeout=60, headers=headers) as client:
-        for _ in range(3):  # api.github.com redirects to codeload.github.com; follow only those hosts
-            with client.stream("GET", url) as r:
+    # codeload serves public archives without touching the 60-requests/hour anonymous API limit;
+    # with a token, the API also reaches private repositories (it redirects to a signed codeload URL)
+    url = (f"https://api.github.com/repos/{owner}/{repo}/zipball/{ref or ''}".rstrip("/") if os.environ.get("GITHUB_TOKEN")
+           else f"https://codeload.github.com/{owner}/{repo}/zip/{ref or 'HEAD'}")
+    with httpx.Client(timeout=60, headers={"User-Agent": "ai-engineering-studio"}) as client:
+        for _ in range(3):  # follow redirects only between GitHub's API and archive hosts
+            host = httpx.URL(url).host
+            headers = {"Accept": "application/vnd.github+json"} if host == "api.github.com" else {}
+            if host == "api.github.com" and os.environ.get("GITHUB_TOKEN"):
+                headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+            with client.stream("GET", url, headers=headers) as r:
                 if r.is_redirect:
                     url = r.headers["location"]
                     if httpx.URL(url).host not in ("codeload.github.com", "api.github.com"):
                         raise ValueError("Unexpected redirect from GitHub")
-                    headers.pop("Authorization", None) if httpx.URL(url).host != "api.github.com" else None
                     continue
                 if r.status_code == 404:
                     raise ValueError(f"Repository {owner}/{repo}{'@' + ref if ref else ''} not found (or private)")
+                if r.status_code in (403, 429):
+                    raise ValueError("GitHub rate limit reached; try again later or set GITHUB_TOKEN on the server")
                 if r.status_code != 200:
                     raise ValueError(f"GitHub returned HTTP {r.status_code}")
                 buf = io.BytesIO()
