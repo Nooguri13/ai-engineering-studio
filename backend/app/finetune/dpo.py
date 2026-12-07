@@ -38,8 +38,16 @@ def sample_pairs() -> dict:
 
 def _batch(tok, pairs: list[dict], max_len: int) -> dict:
     """Chosen sequences first, then rejected, in one padded batch; labels mask the prompt."""
-    rows = [lora.encode(tok, {"prompt": p["prompt"], "completion": p[k]}, max_len) for k in ("chosen", "rejected") for p in pairs]
-    return lora.collate(rows, tok.pad_token_id)
+    rows: dict[str, list] = {"chosen": [], "rejected": []}
+    for p in pairs:
+        p_ids = tok(lora._prompt_text(tok, p["prompt"]), add_special_tokens=False)["input_ids"]
+        answers = {k: tok(p[k] + tok.eos_token, add_special_tokens=False)["input_ids"] for k in rows}
+        answers = {k: a[: max(max_len - len(p_ids), max_len // 2)] for k, a in answers.items()}
+        # both answers are scored after the same (possibly left-truncated) prompt
+        keep = p_ids[max(0, len(p_ids) + max(len(a) for a in answers.values()) - max_len):]
+        for k, a in answers.items():
+            rows[k].append((keep + a, [-100] * len(keep) + a))
+    return lora.collate(rows["chosen"] + rows["rejected"], tok.pad_token_id)
 
 
 def seq_logps(model, batch: dict):
