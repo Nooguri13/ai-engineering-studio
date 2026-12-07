@@ -40,11 +40,15 @@ def _luhn(number: str) -> bool:
 
 
 def _card_span(text: str) -> tuple[int, int] | None:
-    """Longest run of whole digit groups that holds 13-19 digits and passes Luhn, so neighbours can't hide a card."""
+    """Longest run of whole digit groups that holds 13-19 digits and passes Luhn, so neighbours can't hide a card.
+
+    Every group but the last needs 4+ digits, as on real cards, so dates and phone numbers are not merged into one."""
     groups = [m.span() for m in re.finditer(r"\d+", text)]
     best = None
     for i in range(len(groups)):
         for j in range(i, len(groups)):
+            if j > i and groups[j - 1][1] - groups[j - 1][0] < 4:
+                break
             s, e = groups[i][0], groups[j][1]
             n = sum(ge - gs for gs, ge in groups[i:j + 1])
             if n > 19:
