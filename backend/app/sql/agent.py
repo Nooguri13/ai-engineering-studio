@@ -166,5 +166,5 @@ def ask(question: str, model: str | None, max_attempts: int = 3, summary: bool =
 
 def same_result(a: dict, b: dict) -> bool:
     """Execution accuracy: compare result sets (order-insensitive, floats rounded, column names ignored)."""
-    norm = lambda rows: sorted(tuple(round(v, 1) if isinstance(v, float) else v for v in r) for r in rows)  # noqa: E731
+    norm = lambda rows: sorted((tuple(round(v, 1) if isinstance(v, float) else v for v in r) for r in rows), key=repr)  # noqa: E731
     return norm(a["rows"]) == norm(b["rows"])

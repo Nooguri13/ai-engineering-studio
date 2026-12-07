@@ -62,3 +62,8 @@ def test_rules_reject_ratios_and_prefer_revenue_over_bare_orders():
     with pytest.raises(ValueError):
         agent.rule_based_sql("What share of orders were refunded each month in 2025?")
     assert "AS revenue" in agent.rule_based_sql("Total revenue from orders in 2025")
+
+
+def test_same_result_handles_nulls():
+    assert agent.same_result({"rows": [["a"], [None]]}, {"rows": [[None], ["a"]]})
+    assert not agent.same_result({"rows": [["a"], [None]]}, {"rows": [["a"], ["b"]]})
