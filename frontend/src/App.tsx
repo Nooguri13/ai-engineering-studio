@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, ScanText, GraduationCap, HeartHandshake,
 } from 'lucide-react'
-} from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
 import { initAuth, supabase, type AuthConfig } from './auth'
