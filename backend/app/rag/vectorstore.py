@@ -94,10 +94,22 @@ class SupabaseStore:
         return [{"id": r["id"], "text": r["content"], "metadata": r["metadata"],
                  "score": round(r["similarity"], 4)} for r in res.data]
 
+    def _all_rows(self, columns: str, page: int = 1000) -> list[dict]:
+        """Every row, 1,000 at a time. Paging by id rather than offset means rows deleted meanwhile can't shift others out."""
+        rows: list[dict] = []
+        while True:
+            q = self._scoped(self.client.table("documents").select(columns))
+            if rows:
+                q = q.gt("id", rows[-1]["id"])
+            res = q.order("id").limit(page).execute()
+            rows += res.data
+            if len(res.data) < page:
+                return rows
+
     def documents(self) -> list[dict]:
-        res = self._scoped(self.client.table("documents").select("metadata")).execute()
+        rows = self._all_rows("id,metadata")
         docs: dict[str, dict] = {}
-        for r in res.data:
+        for r in rows:
             m = r["metadata"]
             d = docs.setdefault(m["doc_id"], {"doc_id": m["doc_id"], "source": m["source"],
                                               "category": m.get("category", ""), "chunks": 0})
@@ -107,13 +119,7 @@ class SupabaseStore:
     def all_chunks(self) -> list[dict]:
         import json
 
-        rows, page = [], 1000
-        while True:
-            res = (self._scoped(self.client.table("documents").select("id,content,metadata,embedding")).order("id")
-                   .range(len(rows), len(rows) + page - 1).execute())
-            rows += res.data
-            if len(res.data) < page:
-                break
+        rows = self._all_rows("id,content,metadata,embedding")
         return [{"id": r["id"], "text": r["content"], "metadata": r["metadata"],
                  "embedding": json.loads(r["embedding"]) if isinstance(r["embedding"], str) else r["embedding"]}
                 for r in rows]
