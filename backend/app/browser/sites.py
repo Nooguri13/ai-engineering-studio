@@ -76,7 +76,8 @@ def shop(st: dict, method: str, path: str, q: dict, form: dict) -> Response:
     parts = path.strip("/").split("/")
     if path == "/":
         featured = sorted(PRODUCTS.values(), key=lambda p: -p["rating"])[:6]
-        return out("Home", f"<h1>Welcome to Quill Shop</h1>{search}<h2>Featured</h2>{_product_cards(featured)}")
+        return out("Home", f"<h1>Welcome to Quill Shop</h1>{search}<h2>Featured</h2>{_product_cards(featured)}"
+                   '<p class=muted>Questions? <a href="https://help.demo/" target="_blank">Help center</a></p>')
     if parts[0] == "search":
         term = q.get("q", "").strip().lower()
         hits = [p for p in PRODUCTS.values() if term and (term in p["name"].lower() or term in p["category"])]

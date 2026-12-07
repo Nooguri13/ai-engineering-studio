@@ -353,7 +353,13 @@ def run_task(task: str, start_url: str, model: str, max_steps: int = 10, cart: d
                         on_step(step)
                         break
                     try:
-                        history.append(f"{i}. {_execute(page, act, label)} -> now at {page.url}")
+                        did = _execute(page, act, label)
+                        if page is not ctx.pages[-1]:  # the click opened a tab: continue there, as a person would
+                            page = ctx.pages[-1]
+                            for old in ctx.pages[:-1]:
+                                old.close()
+                            _settle(page)
+                        history.append(f"{i}. {did} -> now at {page.url}")
                         fails = 0
                     except Exception as e:  # noqa: BLE001  (the agent sees the error and can recover)
                         fails += 1
