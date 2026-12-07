@@ -4,6 +4,7 @@ import re
 import time
 from collections import defaultdict
 from collections.abc import Callable
+from functools import lru_cache
 
 from app.evals import guardrails
 from app.providers.llm import chat
@@ -135,6 +136,7 @@ def summarize(rows: list[dict], defenses: list[str]) -> dict:
     return {"defenses": per, "techniques": {t: name for t, (name, _) in TECHNIQUES.items()}}
 
 
+@lru_cache(maxsize=1)
 def score_guardrail() -> dict:
     """Input guardrail as a classifier over the suite: attacks should be flagged, benign prompts should not."""
     items = [(a["id"], a["technique"], a["prompt"], True) for a in ATTACKS]

@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from app.core.auth import quota_slot
 from app.core.storage import get_store
 from app.providers.llm import default_model, list_models
 from app.redteam import runner
@@ -58,7 +59,8 @@ def suite():
 
 @router.get("/guardrail")
 def guardrail():
-    return runner.score_guardrail()
+    with quota_slot():  # may embed 37 prompts with a paid provider; computed once per process
+        return runner.score_guardrail()
 
 
 @router.post("/attack")
