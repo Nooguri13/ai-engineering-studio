@@ -41,7 +41,10 @@ def results():
 
 @router.post("/embedding")
 def embedding(req: EmbedReq):
-    _last["embedding"] = bench.embedding_benchmark(req.batch, req.runs, req.threads)
+    try:
+        _last["embedding"] = bench.embedding_benchmark(req.batch, req.runs, req.threads)
+    except bench.BenchmarkBusy as e:
+        raise HTTPException(409, str(e)) from e
     return _last["embedding"]
 
 
@@ -49,7 +52,10 @@ def embedding(req: EmbedReq):
 def llm(req: LLMReq):
     if not get_settings().enable_local_llm:
         raise HTTPException(400, "Local LLMs are disabled (ENABLE_LOCAL_LLM=false).")
-    _last["llm"] = bench.llm_benchmark(req.new_tokens, req.threads)
+    try:
+        _last["llm"] = bench.llm_benchmark(req.new_tokens, req.threads)
+    except bench.BenchmarkBusy as e:
+        raise HTTPException(409, str(e)) from e
     return _last["llm"]
 
 

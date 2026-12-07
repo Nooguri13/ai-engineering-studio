@@ -46,3 +46,14 @@ def test_embedding_benchmark_api():
     assert rows["ONNX Runtime int8"]["size_mb"] < rows["ONNX Runtime fp32"]["size_mb"] / 3
     assert client.get("/api/optimize/results").json()["embedding"]["batch"] == 4
     assert client.post("/api/optimize/llm", json={}).status_code == 400
+
+
+def test_busy_benchmark_rejected_and_threads_restored():
+    from app.optim import bench
+    before = torch.get_num_threads()
+    with bench._exclusive():
+        r = client.post("/api/optimize/embedding", json={"batch": 4, "runs": 1, "threads": 1})
+        assert r.status_code == 409
+    with bench._torch_threads(1):
+        assert torch.get_num_threads() == 1
+    assert torch.get_num_threads() == before
