@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2, TrendingUp, Activity, Gauge, Users, LogOut, Skull,
 } from 'lucide-react'
 import type { Session } from '@supabase/supabase-js'
 import { api } from './api'
@@ -30,6 +30,7 @@ import GraphRAG from './pages/GraphRAG'
 import TextToSQL from './pages/TextToSQL'
 import LLMOps from './pages/LLMOps'
 import Optimization from './pages/Optimization'
+import RedTeam from './pages/RedTeam'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -48,6 +49,7 @@ const PAGES = [
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },
   { id: 'evals', label: 'Evals & Guardrails', icon: ShieldCheck, el: Evaluation, group: 'LLM Engineering' },
+  { id: 'redteam', label: 'Red-teaming', icon: Skull, el: RedTeam, group: 'LLM Engineering' },
   { id: 'finetune', label: 'Fine-tuning Lab', icon: SlidersHorizontal, el: FineTuning, group: 'LLM Engineering' },
   { id: 'llmops', label: 'LLMOps', icon: Activity, el: LLMOps, group: 'LLM Engineering' },
   { id: 'optimize', label: 'Model Optimization', icon: Gauge, el: Optimization, group: 'LLM Engineering' },
