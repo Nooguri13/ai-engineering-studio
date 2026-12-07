@@ -103,15 +103,28 @@ def _save(kind: str, title: str, url: str, text: str, redact_pii: bool = True) -
             out = ingest_text(f"{title.strip()}\n{url}\n\n{text}", source)
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
-        replaced = 0
+        old: list[str] = []
         if kind != "selection":  # re-clipping a page or summary replaces the old copy instead of duplicating it
             store = get_vector_store()
             for d in store.documents():
                 if d["doc_id"] != out["doc_id"] and d["source"].endswith(f"<{url}>") and _kind(d["source"]) == kind:
                     store.delete_doc(d["doc_id"])
-                    kg.remove_doc(d["doc_id"])
-                    replaced += 1
-    return {**out, "kind": kind, "replaced": replaced, "redactions": len(entities), "truncated": truncated}
+                    old.append(d["doc_id"])
+        _refresh_graph(old)
+    return {**out, "kind": kind, "replaced": len(old), "redactions": len(entities), "truncated": truncated}
+
+
+def _refresh_graph(old_ids: list[str]) -> None:
+    """A re-clipped page replaces its old copy: rebuild a rule-based graph so the new copy's facts are in it;
+    an LLM-built graph only drops the old copy's facts (rebuilding it costs LLM calls) until the user rebuilds."""
+    g = kg.get_graph()
+    if g is None or not set(old_ids) & set(g.graph.get("doc_ids", [])):
+        return
+    if g.graph.get("extractor", "rules") == "rules":
+        kg.build("rules")
+    else:
+        for doc_id in old_ids:
+            kg.remove_doc(doc_id)
 
 
 def _add_usage(total: dict, r) -> None:
