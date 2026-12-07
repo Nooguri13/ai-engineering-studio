@@ -90,9 +90,11 @@ _DROP_REQ = {"host", "connection", "content-length", "transfer-encoding", "accep
 _DROP_RES = {"content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive"}
 
 
-def fetch_public(method: str, url: str, headers: dict, body: bytes | None) -> tuple[str, int, dict, bytes]:
+def fetch_public(method: str, url: str, headers: dict, body: bytes | None,
+                 follow: bool = True) -> tuple[str, int, dict, bytes]:
     """Fetch a public URL for Chromium. Each hop connects to the address that was checked (so DNS can't
-    change between check and connect) and redirects are followed here, so every hop is checked too."""
+    change between check and connect). With follow, redirects are followed here so every hop is checked too;
+    later hops get no cookies, because Chromium's cookies were chosen for the first URL's path."""
     with httpx.Client(timeout=15, follow_redirects=False, trust_env=False) as client:
         for _ in range(6):
             parts = urlsplit(url)
@@ -106,10 +108,9 @@ def fetch_public(method: str, url: str, headers: dict, body: bytes | None) -> tu
             target = urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
             with client.stream(method, target, headers=h, content=body, extensions=ext) as r:
                 loc = r.headers.get("location")
-                if r.status_code in (301, 302, 303, 307, 308) and loc:
+                if r.status_code in (301, 302, 303, 307, 308) and loc and follow:
                     nxt = urljoin(url, loc)
-                    if urlsplit(nxt)[:2] != parts[:2]:  # new scheme or host: don't carry credentials over
-                        headers = {k: v for k, v in headers.items() if k.lower() not in ("cookie", "authorization")}
+                    headers = {k: v for k, v in headers.items() if k.lower() not in ("cookie", "authorization")}
                     if r.status_code == 303 or (r.status_code in (301, 302) and method == "POST"):
                         method, body = "GET", None
                     url = nxt
