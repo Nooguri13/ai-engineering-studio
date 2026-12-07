@@ -76,13 +76,11 @@ def drop_strict_nulls(value, schema: dict, path: str = "$", dropped: list | None
             ps = props.get(k)
             if not isinstance(ps, dict):
                 continue
-            t = ps.get("type")
-            nullable = t == "null" or (isinstance(t, list) and "null" in t) or None in ps.get("enum", [])
-            if value[k] is None and k not in req and not nullable:
+            if value[k] is None and k not in req and validate(None, ps):  # null isn't allowed by the original
                 del value[k]
                 dropped.append(f"{path}.{k}")
-            else:
-                drop_strict_nulls(value[k], ps, f"{path}.{k}", dropped)
+                continue
+            drop_strict_nulls(value[k], ps, f"{path}.{k}", dropped)
     elif isinstance(value, list) and isinstance(schema, dict) and isinstance(schema.get("items"), dict):
         for i, v in enumerate(value):
             drop_strict_nulls(v, schema["items"], f"{path}[{i}]", dropped)
