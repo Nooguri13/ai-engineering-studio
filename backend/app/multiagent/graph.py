@@ -176,15 +176,16 @@ def grounding(draft: str, obs: list[dict]) -> float:
     sign = r"(?:(?<![\w.)%])([-\u2212]))?"
 
     def pct(text: str) -> str:  # "87%" / "87 percent" -> "87pct", "-87%" -> "neg87pct", in draft and evidence
-        return re.sub(sign + r"(?<![\d.])(\d+)\s*(?:%|percent\b)",
+        return re.sub(sign + r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:%|percent\b)",
                       lambda m: f"{'neg' if m[1] else ''}{m[2]}pct", text, flags=re.I)
     draft = re.sub(r"\[\d+\]", " ", draft)  # citation markers aren't claims
     words = stems(pct(draft))
     raw = json.dumps([o["result"] for o in obs], default=str, ensure_ascii=False)
     ev = set(stems(pct(raw)))
     # a fraction like 0.87 supports "87%" (and -0.87 supports "-87%"), but not a bare "87"
-    ev |= {f"{'neg' if neg else ''}{round(float(f) * 100)}pct"
-           for neg, f in re.findall(r"(?:(?<![\w.)%])([-\u2212])|(?<![\w.\-\u2212]))(0\.\d+|1\.0+)(?![\d%])", raw)}
+    ev |= {f"{'neg' if neg else ''}{p:g}pct"
+           for neg, f in re.findall(r"(?:(?<![\w.)%])([-\u2212])|(?<![\w.\-\u2212]))(0\.\d+|1\.0+)(?![\d%])", raw)
+           for p in (round(float(f) * 100), round(float(f) * 100, 1))}
     return sum(w in ev for w in words) / len(words) if words else 0.0
 
 
