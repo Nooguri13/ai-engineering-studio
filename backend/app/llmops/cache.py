@@ -27,8 +27,9 @@ def lookup(prompt: str, model: str, temperature: float, threshold: float = 0.92,
     hit, kind, sim = (rows[0], "exact", 1.0) if rows else (None, None, 0.0)
     if hit is None and threshold < 1.0:
         rows = db.query("SELECT * FROM cache WHERE model = ? AND created > ?", (scope, cutoff))
+        q = embed_texts([prompt])[0].astype(np.float32) if rows else None
+        rows = [r for r in rows if len(r["embedding"]) == q.nbytes]  # entries from a different embedder can't compare
         if rows:
-            q = embed_texts([prompt])[0].astype(np.float32)
             mat = np.stack([np.frombuffer(r["embedding"], dtype=np.float32) for r in rows])
             sims = mat @ q
             i = int(np.argmax(sims))
