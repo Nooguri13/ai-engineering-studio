@@ -2,8 +2,11 @@
 import json
 import re
 
-from jsonschema import Draft202012Validator, FormatChecker
-from jsonschema.exceptions import SchemaError
+import regex
+from jsonschema import Draft202012Validator, FormatChecker, validators
+from jsonschema.exceptions import SchemaError, ValidationError
+from referencing import Registry
+from referencing.exceptions import Unresolvable
 
 MAX_SCHEMA_CHARS = 20_000
 _NESTED_QUANTIFIER = re.compile(r"\([^)]*[+*}][^)]*\)\s*[+*{]")  # e.g. (a+)+ : catastrophic backtracking
@@ -108,9 +111,54 @@ def _path(parts) -> str:
     return out
 
 
+REGEX_TIMEOUT_S = 0.2
+
+
+class _SlowRegex(Exception):
+    pass
+
+
+def _search(pattern: str, text: str) -> bool:
+    try:
+        return regex.search(pattern, text, timeout=REGEX_TIMEOUT_S) is not None
+    except TimeoutError as e:
+        raise _SlowRegex(pattern) from e
+
+
+def _pattern(validator, pattern, instance, schema):
+    if validator.is_type(instance, "string"):
+        try:
+            if not _search(pattern, instance):
+                yield ValidationError(f"{instance!r} does not match {pattern!r}")
+        except _SlowRegex:
+            yield ValidationError(f"Pattern {pattern[:40]!r} took too long to match; simplify the regex")
+
+
+def _pattern_properties(validator, patterns, instance, schema):
+    if not validator.is_type(instance, "object"):
+        return
+    for pattern, sub in patterns.items():
+        for k, v in instance.items():
+            try:
+                hit = _search(pattern, k)
+            except _SlowRegex:
+                yield ValidationError(f"Pattern {pattern[:40]!r} took too long to match; simplify the regex")
+                return
+            if hit:
+                yield from validator.descend(v, sub, path=k, schema_path=pattern)
+
+
+# Regexes run with a time limit (user schemas can hold patterns that backtrack forever), and $ref never leaves the
+# schema: an empty registry has no retriever, so remote URLs are not fetched.
+_Validator = validators.extend(Draft202012Validator, {"pattern": _pattern, "patternProperties": _pattern_properties})
+
+
 def validate(value: object, schema: dict, limit: int = 20) -> list[dict]:
-    v = Draft202012Validator(schema, format_checker=FormatChecker())
-    errs = sorted(v.iter_errors(value), key=lambda e: list(map(str, e.absolute_path)))
+    v = _Validator(schema, format_checker=FormatChecker(), registry=Registry())
+    try:
+        errs = sorted(v.iter_errors(value), key=lambda e: list(map(str, e.absolute_path)))
+    except Unresolvable as e:
+        return [{"path": "$", "message": f"Can't resolve {getattr(e, 'ref', e)}; only references inside the schema are allowed"}]
     return [{"path": _path(e.absolute_path), "message": e.message[:300]} for e in errs[:limit]]
 
 
