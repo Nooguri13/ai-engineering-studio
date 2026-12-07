@@ -373,8 +373,7 @@ def _analyze_pages(pdfplumber, rendered, data, ocr, max_pages, on_page, pages, p
             if cb[2] <= cb[0] or cb[3] <= cb[1]:
                 cb = tuple(b)
             ox, oy = cb[0] - b[0], cb[1] - b[1]
-            if cb != tuple(b):
-                page = page.within_bbox(cb)
+            page = page.within_bbox(cb)
             w, h = float(cb[2] - cb[0]), float(cb[3] - cb[1])
             segs, tables = _pdf_segments(page)
             if ox or oy:
