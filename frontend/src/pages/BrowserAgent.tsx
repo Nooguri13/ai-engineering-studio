@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Globe, MousePointerClick, Play, Square, XCircle } from 'lucide-react'
 import { api, fmtUSD, streamSSE } from '../api'
 import { ErrorBox, ModelSelect, PageHeader, Spinner, Stat } from '../components/ui'
@@ -45,10 +45,13 @@ export default function BrowserAgent() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => { api.get<Info>('/browser/info').then(setInfo).catch((e) => setError(e.message)) }, [])
+  const live = useRef<AbortController | null>(null)
+  useEffect(() => () => live.current?.abort(), [])
   const current = info?.tasks.find((t) => t.id === preset)
 
   async function go(path: string, body: unknown, on: (ev: string, data: unknown) => void) {
     const ctl = new AbortController()
+    live.current = ctl
     setBusy(true); setError(null); setAbort(ctl)
     try {
       await streamSSE(path, body, (ev, data) => {
