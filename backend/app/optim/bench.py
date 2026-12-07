@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.optim import quant
 
 LLM_NAME = "HuggingFaceTB/SmolLM2-135M-Instruct"
+EMB_NAME = "sentence-transformers/all-MiniLM-L6-v2"  # a transformer encoder, independent of the configured embedder
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
 _lock = threading.Lock()
 
@@ -77,7 +78,7 @@ def _onnx_paths(model, tok, name: str) -> tuple[Path, Path, float]:
 def embedding_benchmark(batch: int = 32, runs: int = 5, threads: int = 4) -> dict:
     import onnxruntime as ort
     from transformers import AutoModel, AutoTokenizer
-    name = get_settings().local_embedding_model
+    name = EMB_NAME
     texts, labels = _tickets()
     with _lock:
         torch.set_num_threads(threads)
