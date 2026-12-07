@@ -29,6 +29,9 @@ short_description: RAG, embeddings, multi-model LLMs, speech and ML on free mode
 
 Live demo of [{repo}](https://github.com/{repo}). It runs on free local Hugging Face models on a CPU Space, so
 answers are slow (about 30 s for RAG chat) and uploaded data is wiped whenever the Space restarts.
+
+**Shared sandbox:** there are no accounts, so every visitor sees and can delete everything uploaded here.
+Do not upload private documents, audio or images.
 """
 
 

@@ -78,7 +78,7 @@ pip install huggingface-hub
 HF_TOKEN=hf_xxx python scripts/deploy_space.py <your-hf-user>/ai-engineering-studio
 ```
 
-To redeploy on every push to `main`, add an `HF_TOKEN` repository secret and an `HF_SPACE` repository variable (`<user>/<space>`); `.github/workflows/deploy-space.yml` then runs automatically. A public Space has no login, so only add an `OPENAI_API_KEY` Space secret if you accept that visitors can spend it. Uploaded data is wiped when the Space restarts.
+To redeploy on every push to `main`, add an `HF_TOKEN` repository secret and an `HF_SPACE` repository variable (`<user>/<space>`); `.github/workflows/deploy-space.yml` then runs automatically. A public Space has no login, so all visitors share (and can delete) the same uploaded data, and you should only add an `OPENAI_API_KEY` Space secret if you accept that visitors can spend it. Uploaded data is wiped when the Space restarts.
 
 ## Configuration
 
