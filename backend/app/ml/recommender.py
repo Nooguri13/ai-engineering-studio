@@ -57,7 +57,7 @@ def recommend_for_user(user_id: str, k: int = 6) -> dict:
     profile /= np.linalg.norm(profile) or 1
     content = vecs @ profile
     pop = popularity()
-    max_pop = max(pop.values()) if pop else 1
+    max_pop = max(pop.values(), default=0) or 1
     scores = 0.8 * content + 0.2 * np.array([pop.get(it["id"], 0) / max_pop for it in items])
     order = [i for i in np.argsort(-scores) if items[i]["id"] not in seen][:k]
     return {"strategy": "hybrid (content 80% + popularity 20%)",
