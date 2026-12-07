@@ -284,9 +284,12 @@ def _route(web: DemoWeb, internet: bool):
         except (Blocked, httpx.HTTPError):
             return route.abort("blockedbyclient")
         if final != req.url and req.resource_type == "document":
-            # Chromium would follow a fulfilled redirect without routing it, so the redirect was followed above;
-            # keep relative links resolving against the page that was actually served.
-            body = f'<base href="{html.escape(final, quote=True)}">'.encode() + body
+            # Chromium would follow a fulfilled redirect without routing it, so the redirect was followed above.
+            # Same origin: fix the address like a real redirect; otherwise at least resolve relative links there.
+            if urlsplit(final)[:2] == parts[:2]:
+                body += f"<script>history.replaceState(null, '', {json.dumps(final)})</script>".encode()
+            else:
+                body = f'<base href="{html.escape(final, quote=True)}">'.encode() + body
         return route.fulfill(status=status, headers=headers, body=body)
     return handle
 
