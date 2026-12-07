@@ -17,9 +17,11 @@ SEED = {
 
 def variables(template: str) -> list[str]:
     names = []
-    for _, field, _, _ in string.Formatter().parse(template):
+    for _, field, spec, conv in string.Formatter().parse(template):
         if field is None:
             continue
+        if spec or conv:
+            raise ValueError(f"Placeholder {{{field}}} can't use format specs or conversions.")
         if not field.isidentifier():
             raise ValueError(f"Invalid placeholder {{{field}}}: use simple names like {{question}}.")
         if field not in names:
