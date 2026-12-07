@@ -1,0 +1,168 @@
+"""Text-to-SQL agent: schema-grounded LLM generation with execution feedback (self-correction), a rule-based
+semantic layer as the no-LLM fallback, automatic chart selection and a natural-language summary of the result."""
+from __future__ import annotations
+
+import re
+
+from app.providers.llm import chat
+from app.sql import db
+
+SQL_PROMPT = """You are an expert SQLite analyst. Write ONE SQLite SELECT query that answers the question.
+
+{schema}
+
+Rules: only SELECT (or WITH ... SELECT); use the exact table and column names above; give computed columns short
+snake_case aliases; round money to 2 decimals; order results meaningfully; LIMIT 50 unless asked for everything.
+Reply with only the SQL inside a ```sql code block.
+
+Example question: Revenue by country in 2025
+```sql
+SELECT c.country, ROUND(SUM(i.quantity * i.unit_price), 2) AS revenue
+FROM orders o JOIN order_items i ON i.order_id = o.id JOIN customers c ON c.id = o.customer_id
+WHERE o.status = 'completed' AND strftime('%Y', o.order_date) = '2025'
+GROUP BY c.country ORDER BY revenue DESC;
+```
+
+Question: {question}"""
+FIX_PROMPT = """That query failed or returned nothing useful.
+
+Query:
+```sql
+{sql}
+```
+Problem: {error}
+
+Write a corrected query. Reply with only the SQL inside a ```sql code block."""
+SUMMARY_PROMPT = ("Question: {question}\nSQL result (columns {columns}, first rows):\n{rows}\n\n"
+                  "Answer the question in 1-2 sentences using the numbers above. Do not mention SQL.")
+
+REVENUE = "ROUND(SUM(i.quantity * i.unit_price), 2)"
+METRICS = [  # (keywords, alias, expression); first match wins, so specific phrases come first
+    (("average order value", "aov", "avg order value"), "avg_order_value", f"ROUND(SUM(i.quantity * i.unit_price) / COUNT(DISTINCT o.id), 2)"),
+    (("units", "quantity", "items sold"), "units_sold", "SUM(i.quantity)"),
+    (("how many customers", "number of customers", "customers count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
+    (("how many orders", "number of orders", "order count", "orders"), "orders", "COUNT(DISTINCT o.id)"),
+    (("revenue", "sales", "sold", "earn", "income", "money"), "revenue", REVENUE),
+]
+DIMENSIONS = [
+    (("by month", "per month", "monthly", "each month", "trend", "over time"), "month", "strftime('%Y-%m', o.order_date)"),
+    (("by year", "per year", "yearly", "each year"), "year", "strftime('%Y', o.order_date)"),
+    (("category", "categories"), "category", "p.category"),
+    (("product",), "product", "p.name"),
+    (("country", "countries"), "country", "c.country"),
+    (("segment",), "segment", "c.segment"),
+    (("customer", "buyers", "spenders"), "customer", "c.name"),
+    (("status",), "status", "o.status"),
+]
+FROM = ("FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id "
+        "JOIN customers c ON c.id = o.customer_id")
+
+
+def is_llm(model: str | None) -> bool:
+    return bool(model) and not model.startswith("echo:")
+
+
+def rule_based_sql(question: str) -> str:
+    """A tiny semantic layer: map metric + dimension + filters in the question onto a governed SQL template."""
+    q = question.lower()
+    metric = next(((a, e) for kws, a, e in METRICS if any(k in q for k in kws)), None)
+    dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
+    if metric is None:
+        raise ValueError("The rule-based parser only understands revenue, orders, customers, units and average "
+                         "order value. Pick an LLM to ask anything else.")
+    if metric[0] == "customers":
+        dims = [d for d in dims if d[0] != "customer"]
+    where = [] if any(d[0] == "status" for d in dims) else ["o.status = 'completed'"]
+    if m := re.search(r"\b(20\d\d)\b", q):
+        where.append(f"strftime('%Y', o.order_date) = '{m.group(1)}'")
+    for cat in db.PRODUCTS:
+        if cat.lower() in q and (not dims or dims[0][0] != "category"):
+            where.append(f"p.category = '{cat}'")
+    for country, _ in db.COUNTRIES:
+        if country.lower() in q:
+            where.append(f"c.country = '{country}'")
+    where_sql = f" WHERE {' AND '.join(where)}" if where else ""
+    if not dims:
+        return f"SELECT {metric[1]} AS {metric[0]} {FROM}{where_sql}"
+    dim = dims[0]
+    timeline = dim[0] in ("month", "year")
+    top = re.search(r"\b(?:top|best|biggest|largest)\s+(\d+)", q)
+    bottom = re.search(r"\b(?:bottom|worst|lowest)\s+(\d+)", q)
+    limit = int((top or bottom).group(1)) if (top or bottom) else (None if timeline else 10)
+    order = "1" if timeline else f"2 {'ASC' if bottom else 'DESC'}"
+    return (f"SELECT {dim[1]} AS {dim[0]}, {metric[1]} AS {metric[0]} {FROM}{where_sql} "
+            f"GROUP BY 1 ORDER BY {order}" + (f" LIMIT {min(limit, 100)}" if limit else ""))
+
+
+def extract_sql(text: str) -> str:
+    m = re.search(r"```(?:sql|sqlite)?\s*(.*?)```", text, re.S | re.I)
+    sql = (m.group(1) if m else text).strip()
+    m = re.search(r"\b(with|select)\b", sql, re.I)
+    return sql[m.start():].strip() if m else sql
+
+
+def chart_spec(columns: list[str], rows: list[list]) -> dict:
+    """Pick a visualization from the result's shape, like a BI tool's 'auto' chart."""
+    if not rows or not columns:
+        return {"type": "empty"}
+    if len(rows) == 1 and len(columns) == 1:
+        return {"type": "kpi", "value": columns[0]}
+    numeric = [i for i in range(len(columns)) if all(isinstance(r[i], (int, float)) or r[i] is None for r in rows)]
+    labels = [i for i in range(len(columns)) if i not in numeric]
+    if not numeric or not labels:
+        return {"type": "table"}
+    x = labels[0]
+    is_time = all(isinstance(r[x], str) and re.fullmatch(r"\d{4}(-\d{2}){0,2}", r[x]) for r in rows)
+    kind = "line" if is_time and len(rows) > 2 else "bar"
+    return {"type": kind, "x": columns[x], "y": [columns[i] for i in numeric]}
+
+
+def summarize(question: str, res: dict, model: str | None) -> tuple[str, float]:
+    cols, rows = res["columns"], res["rows"]
+    if not rows:
+        return "The query returned no rows.", 0.0
+    if is_llm(model):
+        r = chat([{"role": "user", "content": SUMMARY_PROMPT.format(question=question, columns=cols, rows=rows[:15])}],
+                 model, temperature=0.1, max_tokens=120, feature="text_to_sql")
+        return r.text, r.cost_usd
+    if len(rows) == 1:
+        return "; ".join(f"{c}: {v}" for c, v in zip(cols, rows[0])), 0.0
+    return f"{len(rows)} rows. First: " + ", ".join(f"{c} = {v}" for c, v in zip(cols, rows[0])), 0.0
+
+
+def ask(question: str, model: str | None, max_attempts: int = 3, summary: bool = True) -> dict:
+    attempts: list[dict] = []
+    cost = 0.0
+    sql, res = "", None
+    if not is_llm(model):
+        sql = rule_based_sql(question)
+        res = db.run_sql(sql)
+        attempts.append({"method": "rules", "sql": sql, "ok": True, "ms": res["ms"]})
+    else:
+        messages = [{"role": "user", "content": SQL_PROMPT.format(schema=db.schema_prompt(), question=question)}]
+        for n in range(max_attempts):
+            r = chat(messages, model, temperature=0.0, max_tokens=400, feature="text_to_sql")
+            cost += r.cost_usd
+            sql = extract_sql(r.text)
+            try:
+                res = db.run_sql(sql)
+                error = None if res["rows"] else "The query returned no rows; check filters and value spellings."
+            except ValueError as e:
+                res, error = None, str(e)
+            attempts.append({"method": "llm", "attempt": n + 1, "sql": sql, "ok": error is None, "error": error,
+                             "latency_ms": r.latency_ms})
+            if error is None or (res is not None and n == max_attempts - 1):
+                break
+            messages += [{"role": "assistant", "content": r.text},
+                         {"role": "user", "content": FIX_PROMPT.format(sql=sql, error=error)}]
+        if res is None:
+            raise ValueError(f"No working SQL after {max_attempts} attempts. Last error: {attempts[-1]['error']}")
+    text, c = summarize(question, res, model) if summary else ("", 0.0)
+    return {"question": question, "sql": sql, **res, "chart": chart_spec(res["columns"], res["rows"]),
+            "summary": text, "attempts": attempts, "cost_usd": round(cost + c, 6)}
+
+
+def same_result(a: dict, b: dict) -> bool:
+    """Execution accuracy: compare result sets (order-insensitive, floats rounded, column names ignored)."""
+    norm = lambda rows: sorted(tuple(round(v, 1) if isinstance(v, float) else v for v in r) for r in rows)  # noqa: E731
+    return norm(a["rows"]) == norm(b["rows"])

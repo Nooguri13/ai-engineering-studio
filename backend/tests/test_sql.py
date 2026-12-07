@@ -1,0 +1,53 @@
+"""Text-to-SQL: sandbox safety, rule-based semantic layer, chart selection, execution-accuracy benchmark."""
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app.sql import agent
+
+client = TestClient(app)
+
+
+def test_schema_lists_tables_and_prompt():
+    r = client.get("/api/sql/schema").json()
+    assert [t["table"] for t in r["tables"]] == ["customers", "products", "orders", "order_items"]
+    assert "REFERENCES orders(id)" in r["prompt"] or "REFERENCES orders.id" in r["prompt"]
+
+
+@pytest.mark.parametrize("sql", [
+    "DELETE FROM orders", "DROP TABLE customers", "UPDATE products SET price = 0",
+    "SELECT 1; DELETE FROM orders", "ATTACH DATABASE '/tmp/x.db' AS x", "PRAGMA table_info(orders)",
+    "INSERT INTO customers VALUES (999, 'x', 'y', 'z', '2025-01-01')",
+])
+def test_sandbox_rejects_writes_and_side_effects(sql):
+    assert client.post("/api/sql/run", json={"sql": sql}).status_code == 400
+    assert client.post("/api/sql/run", json={"sql": "SELECT COUNT(*) FROM orders"}).json()["rows"] == [[2000]]
+
+
+def test_sandbox_stops_runaway_queries():
+    r = client.post("/api/sql/run", json={"sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) SELECT COUNT(*) FROM n"})
+    assert r.status_code == 400 and "3 s" in r.json()["detail"]
+
+
+def test_rule_based_question_with_chart():
+    r = client.post("/api/sql/ask", json={"question": "Top 5 products by revenue in 2025"}).json()
+    assert r["attempts"][0]["method"] == "rules" and len(r["rows"]) == 5
+    assert r["rows"][0][1] >= r["rows"][-1][1] and r["chart"]["type"] == "bar"
+    monthly = client.post("/api/sql/ask", json={"question": "Total revenue by month"}).json()
+    assert monthly["chart"]["type"] == "line" and monthly["rows"][0][0] == "2025-01"
+    assert client.post("/api/sql/ask", json={"question": "Which customers never ordered?"}).status_code == 400
+
+
+def test_chart_spec_shapes():
+    assert agent.chart_spec(["n"], [[3]])["type"] == "kpi"
+    assert agent.chart_spec(["seg", "v"], [["a", 1], ["b", 2]])["type"] == "bar"
+    assert agent.chart_spec(["a", "b"], [["x", "y"]])["type"] == "table"
+    assert agent.extract_sql("Here:\n```sql\nSELECT 1;\n```") == "SELECT 1;"
+
+
+def test_benchmark_rules_handle_simple_questions_only():
+    r = client.post("/api/sql/benchmark", json={}).json()
+    by_q = {row["question"]: row for row in r["rows"]}
+    assert by_q["Total revenue by category"]["correct"]
+    assert not by_q["Which customers have never placed an order?"]["correct"]
+    assert 0.4 <= r["accuracy"] < 1.0

@@ -13,6 +13,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
 | Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
 | AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
+| Text-to-SQL | Answers English questions over a sample e-commerce SQLite database, charts the result, and benchmarks execution accuracy | Schema grounding, few-shot SQL, self-correction from errors, SQL sandboxing, semantic layer |
 | Model Arena | Same prompt to several models in parallel; compare answer, latency, tokens, cost | Multi-model, OpenAI vs. open source |
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
@@ -97,7 +98,7 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests cover RAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover RAG, Text-to-SQL, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
@@ -108,4 +109,5 @@ Backend tests cover RAG, classification, recommendations, anomaly detection, the
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
 6. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
 7. **Agents**: AI Agent, then add your own tool in `backend/app/agent/router.py`.
-8. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
+8. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
+9. **Production**: swap Chroma for Supabase, SQLite for MongoDB, local models for APIs.
