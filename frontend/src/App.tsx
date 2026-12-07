@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork,
+  AudioLines, AudioWaveform, Bot, Brain, Calculator, Database, FlaskConical, ImageIcon, LayoutDashboard, Network, Puzzle, ShieldAlert, ShieldCheck, SlidersHorizontal, Sparkles, Swords, Tags, Layers, GitFork, Table2,
 } from 'lucide-react'
 import { api } from './api'
 import { SystemContext, type SystemInfo } from './useSystem'
@@ -22,6 +22,7 @@ import Multimodal from './pages/Multimodal'
 import BrowserExtension from './pages/BrowserExtension'
 import AdvancedRAG from './pages/AdvancedRAG'
 import GraphRAG from './pages/GraphRAG'
+import TextToSQL from './pages/TextToSQL'
 
 const PAGES = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, el: Dashboard, group: 'Overview' },
@@ -34,6 +35,7 @@ const PAGES = [
   { id: 'realtime', label: 'Realtime Voice Agent', icon: AudioWaveform, el: RealtimeVoice, group: 'Generative AI' },
   { id: 'agent', label: 'AI Agent', icon: Bot, el: Agent, group: 'Generative AI' },
   { id: 'extension', label: 'Browser Extension', icon: Puzzle, el: BrowserExtension, group: 'Generative AI' },
+  { id: 'sql', label: 'Text-to-SQL', icon: Table2, el: TextToSQL, group: 'Generative AI' },
   { id: 'arena', label: 'Model Arena', icon: Swords, el: ModelArena, group: 'LLM Engineering' },
   { id: 'prompts', label: 'Prompt Lab', icon: FlaskConical, el: PromptLab, group: 'LLM Engineering' },
   { id: 'costs', label: 'Cost Calculator', icon: Calculator, el: Costs, group: 'LLM Engineering' },

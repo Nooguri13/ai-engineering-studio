@@ -1,0 +1,22 @@
+[
+  {"question": "What is the total revenue?", "difficulty": "easy",
+   "sql": "SELECT ROUND(SUM(i.quantity * i.unit_price), 2) FROM orders o JOIN order_items i ON i.order_id = o.id WHERE o.status = 'completed'"},
+  {"question": "Total revenue by category", "difficulty": "easy",
+   "sql": "SELECT p.category, ROUND(SUM(i.quantity * i.unit_price), 2) FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status = 'completed' GROUP BY 1"},
+  {"question": "How many orders per country?", "difficulty": "easy",
+   "sql": "SELECT c.country, COUNT(*) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.status = 'completed' GROUP BY 1"},
+  {"question": "Top 5 products by revenue in 2025", "difficulty": "medium",
+   "sql": "SELECT p.name, ROUND(SUM(i.quantity * i.unit_price), 2) AS revenue FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status = 'completed' AND o.order_date LIKE '2025%' GROUP BY 1 ORDER BY 2 DESC LIMIT 5"},
+  {"question": "Monthly revenue for Laptops in 2026", "difficulty": "medium",
+   "sql": "SELECT substr(o.order_date, 1, 7), ROUND(SUM(i.quantity * i.unit_price), 2) FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id WHERE o.status = 'completed' AND p.category = 'Laptops' AND o.order_date LIKE '2026%' GROUP BY 1"},
+  {"question": "Average order value by customer segment", "difficulty": "medium",
+   "sql": "SELECT c.segment, ROUND(SUM(i.quantity * i.unit_price) / COUNT(DISTINCT o.id), 2) FROM orders o JOIN order_items i ON i.order_id = o.id JOIN customers c ON c.id = o.customer_id WHERE o.status = 'completed' GROUP BY 1"},
+  {"question": "Units sold by category for Germany", "difficulty": "medium",
+   "sql": "SELECT p.category, SUM(i.quantity) FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id JOIN customers c ON c.id = o.customer_id WHERE o.status = 'completed' AND c.country = 'Germany' GROUP BY 1"},
+  {"question": "Which customers have never placed an order?", "difficulty": "hard",
+   "sql": "SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)"},
+  {"question": "What share of orders were refunded each month in 2025?", "difficulty": "hard",
+   "sql": "SELECT substr(order_date, 1, 7), ROUND(100.0 * SUM(status = 'refunded') / COUNT(*), 1) FROM orders WHERE order_date LIKE '2025%' GROUP BY 1"},
+  {"question": "Which product category has the highest refund rate?", "difficulty": "hard",
+   "sql": "SELECT p.category, ROUND(100.0 * COUNT(DISTINCT CASE WHEN o.status = 'refunded' THEN o.id END) / COUNT(DISTINCT o.id), 1) AS refund_rate FROM orders o JOIN order_items i ON i.order_id = o.id JOIN products p ON p.id = i.product_id GROUP BY 1 ORDER BY 2 DESC LIMIT 1"}
+]

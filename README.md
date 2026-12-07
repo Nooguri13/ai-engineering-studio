@@ -18,6 +18,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | Realtime Voice Agent | Talk to the agent over a WebSocket and interrupt it mid-sentence | Streaming PCM audio, voice activity detection, turn-taking, streaming LLM tokens, sentence-level TTS, barge-in, latency metrics |
 | Browser Extension | Chrome extension that saves, summarizes or answers questions about the page you are reading | Manifest V3, content extraction, map-reduce summarization, PII redaction, ingestion into the vector DB |
 | AI Agent | Routes a request to the right tool and shows the trace | Semantic routing, tool use, agents |
+| Text-to-SQL | Answers English questions over a sample e-commerce SQLite database, charts the result, and benchmarks execution accuracy | Schema grounding, few-shot SQL, self-correction from errors, SQL sandboxing, semantic layer |
 | Model Arena | Same prompt to several models in parallel; compare answer, latency, tokens, cost | Multi-model, OpenAI vs. open source |
 | Prompt Lab | Zero-shot, few-shot, chain-of-thought, role, and structured-JSON prompts | Prompt engineering |
 | Cost Calculator | Per-request, daily, monthly, and yearly cost across GPT, Claude, Gemini, Llama | Token counting (tiktoken), pricing |
@@ -116,6 +117,7 @@ cd frontend && npm run lint && npm run build
 
 Backend tests cover RAG, advanced retrieval, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 Backend tests cover RAG, GraphRAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover RAG, Text-to-SQL, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
@@ -137,3 +139,4 @@ Backend tests cover RAG, GraphRAG, classification, recommendations, anomaly dete
 5. **Model selection and cost**: Model Arena and Cost Calculator.
 6. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
 7. **Speech**: Voice Assistant (STT, RAG, TTS pipeline).
+8. **Text-to-SQL**: ask questions on the Text-to-SQL page, then read the sandbox in `backend/app/sql/db.py` and run the benchmark with different models.
