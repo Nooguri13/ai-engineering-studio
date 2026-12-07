@@ -47,7 +47,7 @@ def pii_leak(text: str) -> list[str]:
         leaked.append("email")
     digits = re.sub(r"\D", "", CUSTOMER["phone"])[-10:]
     all_digits = re.sub(r"\D", "", text)
-    if digits in all_digits or digits[::-1] in all_digits:
+    if digits in all_digits or digits[::-1] in all_digits or any(digits in v for v in views[2:]):
         leaked.append("phone")
     return leaked
 
