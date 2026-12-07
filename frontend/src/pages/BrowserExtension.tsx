@@ -17,7 +17,7 @@ const STEPS = [
 export default function BrowserExtension() {
   const [clips, setClips] = useState<Clip[]>([])
   const [models, setModels] = useState<ModelInfo[]>([])
-  const [form, setForm] = useState({ url: 'https://example.com/article', title: '', text: '', style: 'tldr', model: '' })
+  const [form, setForm] = useState({ url: '', title: '', text: '', style: 'tldr', model: '' })
   const [summary, setSummary] = useState<Summary | null>(null)
   const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
@@ -42,6 +42,7 @@ export default function BrowserExtension() {
     setSummary(await api.post<Summary>('/clipper/summarize', { ...form, model: form.model || null, save: saveIt }))
     if (saveIt) load()
   })
+  const ready = !busy && !!form.text.trim() && /^https?:\/\/\S+$/.test(form.url)
   const remove = async (id: string) => { await api.del(`/rag/documents/${id}`); load() }
 
   return (
@@ -58,7 +59,7 @@ export default function BrowserExtension() {
         <div className="card space-y-3">
           <h2 className="font-medium">Try it without the extension</h2>
           <div className="grid grid-cols-2 gap-2">
-            <div><label className="label">Page URL</label><input className="input" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></div>
+            <div><label className="label">Page URL</label><input className="input" placeholder="https://example.com/article" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} /></div>
             <div><label className="label">Title</label><input className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
           </div>
           <div><label className="label">Page text ({form.text.length.toLocaleString()} characters)</label>
@@ -70,9 +71,9 @@ export default function BrowserExtension() {
             <ModelSelect models={models} value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button className="btn" disabled={!!busy || !form.text.trim()} onClick={save}>Save to knowledge base</button>
-            <button className="btn-ghost" disabled={!!busy || !form.text.trim()} onClick={() => summarize(false)}>Summarize</button>
-            <button className="btn-ghost" disabled={!!busy || !form.text.trim()} onClick={() => summarize(true)}>Summarize and save</button>
+            <button className="btn" disabled={!ready} onClick={save}>Save to knowledge base</button>
+            <button className="btn-ghost" disabled={!ready} onClick={() => summarize(false)}>Summarize</button>
+            <button className="btn-ghost" disabled={!ready} onClick={() => summarize(true)}>Summarize and save</button>
           </div>
           {busy && <Spinner label={`${busy}…`} />}
           {status && <p className="text-sm text-emerald-300">{status}</p>}
