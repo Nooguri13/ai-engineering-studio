@@ -190,6 +190,15 @@ def table_accuracy(truth: list[list[list[str]]], got: list[list[list[str]]]) -> 
 
 
 def benchmark() -> dict:
+    if not _SLOTS.acquire(timeout=60):
+        raise Busy("The document analyser is busy; try again in a minute")
+    try:
+        return _benchmark()
+    finally:
+        _SLOTS.release()
+
+
+def _benchmark() -> dict:
     truth = json.loads((SAMPLES / "truth.json").read_text())
     rows = []
     for name, t in truth.items():

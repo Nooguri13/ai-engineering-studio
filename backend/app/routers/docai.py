@@ -85,9 +85,7 @@ async def add_to_kb(doc_id: str):
 
 @router.post("/benchmark")
 async def benchmark():
-    if not service._SLOTS.acquire(timeout=60):
-        raise HTTPException(503, "The document analyser is busy; try again in a minute")
     try:
-        return await run_in_threadpool(service.benchmark)
-    finally:
-        service._SLOTS.release()
+        return await run_in_threadpool(service.benchmark)  # waits for a free slot off the event loop
+    except service.Busy as e:
+        raise HTTPException(503, str(e)) from e
