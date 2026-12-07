@@ -93,8 +93,7 @@ def _fourier_regression(y: np.ndarray, h: int):
     t = np.arange(len(y) + h, dtype=float)
     X = _fourier(t, yearly=len(y) >= 365)  # yearly terms need a full year, or they extrapolate short dips
     model = Ridge(alpha=1e-3).fit(X[:len(y)], y)
-    lo = 0.0 if y.min() >= 0 else -np.inf  # a non-negative metric can't be forecast below zero
-    pred = np.maximum(model.predict(X[len(y):]), lo) if h else np.empty(0)
+    pred = model.predict(X[len(y):]) if h else np.empty(0)
     return model.predict(X[:len(y)]), pred, {"features": X.shape[1]}
 
 
