@@ -10,6 +10,7 @@ A full-stack AI engineering platform for learning and showing modern AI skills: 
 | --- | --- | --- |
 | Dashboard | Calls, tokens, spend and latency for every AI call | Observability, cost tracking |
 | RAG Knowledge Base | Upload PDF/TXT/MD, chat with documents, see cited source chunks | Chunking (LangChain), embeddings, vector DB, retrieval, streaming (SSE), prompt templates |
+| Advanced RAG | Hybrid BM25 + vector search, Reciprocal Rank Fusion, cross-encoder reranking, MMR, query rewriting, multi-query and HyDE, with a per-step trace and a retriever benchmark | Sparse vs. dense retrieval, rank fusion, reranking, hit rate / MRR |
 | Embedding Explorer | 2-D PCA map of every chunk, with your query plotted among them | Embeddings, cosine similarity, dimensionality reduction |
 | Voice Assistant | Record or upload audio, then transcribe, answer with RAG, and speak the answer | Speech-to-text (Whisper), text-to-speech (MMS-TTS / OpenAI TTS), audio analysis (RMS, silence, waveform) |
 | Multimodal | Search images by text or by image, caption them, classify against any labels, and generate images from text | CLIP embeddings, image vector search, BLIP captioning, zero-shot image classification, diffusion (BK-SDM-Tiny / gpt-image-1-mini) |
@@ -112,12 +113,12 @@ cd backend && pip install -r requirements-dev.txt && pytest -q
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests cover RAG, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
+Backend tests cover RAG, advanced retrieval, classification, recommendations, anomaly detection, the agent, prompts and costs. They use local embeddings and the extractive fallback model, so they need no keys and no LLM download.
 
 ## Learning path
 
 1. **Embeddings and vector search**: Embedding Explorer, then the RAG search endpoint.
-2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`.
+2. **RAG**: read `backend/app/rag/pipeline.py`, then try different chunk sizes in `.env`. Then open Advanced RAG and run the benchmark to see why hybrid search beats vector or keyword search alone (`backend/app/rag/advanced.py`).
 3. **Prompt engineering**: compare strategies in Prompt Lab.
 4. **Model selection and cost**: Model Arena and Cost Calculator.
 5. **Classical ML on embeddings**: Classification, Recommendations, Anomaly Detection.
