@@ -17,10 +17,10 @@ def run_prompt(name: str, values: dict, version: int | None = None, label: str |
         with trace.span("prompt.render", variables=list(values)) as a:
             text = prompts.render(p["template"], values)
             a["chars"] = len(text)
-        hit = None
+        hit, ns = None, f"{name}@v{p['version']}"  # a label move must not serve the old version's answers
         if use_cache:
             with trace.span("cache.lookup", threshold=threshold) as a:
-                hit = cache.lookup(text, model, temperature, threshold)
+                hit = cache.lookup(text, model, temperature, threshold, ns)
                 a.update({k: v for k, v in hit.items() if k not in ("response", "cached_prompt")})
             hit = hit if hit["hit"] else None
         if hit:
@@ -33,7 +33,7 @@ def run_prompt(name: str, values: dict, version: int | None = None, label: str |
                 a.update(usage)
             if use_cache:
                 with trace.span("cache.store"):
-                    cache.store(text, model, temperature, answer, r.cost_usd, r.latency_ms)
+                    cache.store(text, model, temperature, answer, r.cost_usd, r.latency_ms, ns)
         trace.attrs.update(version=p["version"], model=model, cache=hit["kind"] if hit else "miss", **usage)
         t = trace.finish()
     except Exception:

@@ -12,16 +12,16 @@ TTL_S = 24 * 3600
 MAX_ENTRIES = 2000
 
 
-def _scope(model: str, temperature: float) -> str:
-    return f"{model}|{temperature:.2f}"
+def _scope(model: str, temperature: float, namespace: str = "") -> str:
+    return f"{namespace}|{model}|{temperature:.2f}"
 
 
 def _key(scope: str, prompt: str) -> str:
     return hashlib.sha256(f"{scope}\n{prompt}".encode()).hexdigest()
 
 
-def lookup(prompt: str, model: str, temperature: float, threshold: float = 0.92) -> dict | None:
-    scope = _scope(model, temperature)
+def lookup(prompt: str, model: str, temperature: float, threshold: float = 0.92, namespace: str = "") -> dict | None:
+    scope = _scope(model, temperature, namespace)
     cutoff = time.time() - TTL_S
     rows = db.query("SELECT * FROM cache WHERE key = ? AND created > ?", (_key(scope, prompt), cutoff))
     hit, kind, sim = (rows[0], "exact", 1.0) if rows else (None, None, 0.0)
@@ -42,8 +42,9 @@ def lookup(prompt: str, model: str, temperature: float, threshold: float = 0.92)
             "cached_prompt": hit["prompt"], "saved_cost_usd": hit["cost_usd"], "saved_latency_ms": hit["latency_ms"]}
 
 
-def store(prompt: str, model: str, temperature: float, response: str, cost_usd: float, latency_ms: float) -> None:
-    scope = _scope(model, temperature)
+def store(prompt: str, model: str, temperature: float, response: str, cost_usd: float, latency_ms: float,
+          namespace: str = "") -> None:
+    scope = _scope(model, temperature, namespace)
     emb = embed_texts([prompt])[0].astype(np.float32).tobytes()
     db.execute("INSERT INTO cache (key, model, prompt, response, embedding, cost_usd, latency_ms, created) "
                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
