@@ -132,3 +132,7 @@ def test_grounding_accepts_percentages_of_fractions():
     assert grounding("87%", [{"result": {"value": "\u22120.87"}}]) == 0.0
     assert grounding("87%", [{"result": {"text": "-87 percent"}}]) == 0.0
     assert grounding("-87%", [{"result": {"value": -0.87}}]) == 1.0
+    assert grounding("-1000%", [{"result": {"value": -1.0}}]) == 0.0
+    assert grounding("87%", [{"result": {"expression": "1-0.87", "value": 0.13}}]) == 0.0
+    assert grounding("-87%", [{"result": {"text": "-0.87%"}}]) == 0.0
+    assert grounding("15%", [{"result": {"text": "5-15%"}}]) == 1.0
