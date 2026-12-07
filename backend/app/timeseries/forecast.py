@@ -48,10 +48,13 @@ def parse_csv(raw: bytes) -> dict:
     df = df[[date_col, num_col]].dropna()
     df[date_col] = pd.to_datetime(df[date_col], format="mixed")
     df = df.sort_values(date_col).groupby(df[date_col].dt.date)[num_col].sum()
-    df = df.reindex(pd.date_range(df.index.min(), df.index.max()).date).ffill()  # forward-fill: no future values leak into backtest training windows
+    df = df.reindex(pd.date_range(df.index.min(), df.index.max()).date)
+    imputed = df.isna().tolist()
+    df = df.ffill()  # forward-fill: no future values leak into backtest training windows
     if not 30 <= len(df) <= 5000:
         raise ValueError(f"Need between 30 and 5000 days of data, got {len(df)}.")
-    return {"name": f"{num_col} (uploaded)", "dates": [d.isoformat() for d in df.index], "values": df.astype(float).tolist()}
+    return {"name": f"{num_col} (uploaded)", "dates": [d.isoformat() for d in df.index], "values": df.astype(float).tolist(),
+            "imputed": imputed}
 
 
 def _holt_winters_fit(y: np.ndarray, m: int, a: float, b: float, g: float):
@@ -174,7 +177,16 @@ def cusum(resid: np.ndarray, k: float = 0.5, h: float = 10.0, clip: float = 3.0)
     return shifts
 
 
-def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3.5, window: int = 28) -> dict:
+def _wow(y: np.ndarray, gap: np.ndarray) -> np.ndarray:
+    d = y[7:] - y[:-7]
+    bad = gap[7:] | gap[:-7]
+    if bad.any() and (~bad).any():
+        d[bad] = np.median(d[~bad])  # neutral step: filled-in days can't build up a level shift
+    return d
+
+
+def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3.5, window: int = 28,
+                     imputed: list[bool] | None = None) -> dict:
     """Fit the seasonal baseline, then flag days whose residual is far from the recent residuals (robust z-score
     with median/MAD so the anomalies themselves don't inflate the threshold). Consecutive flags become one alert."""
     y = np.asarray(values, dtype=float)
@@ -187,7 +199,8 @@ def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3
         med = np.median(hist)
         mad = max(1.4826 * np.median(np.abs(hist - med)), floor)
         z[i] = (resid[i] - med) / mad
-    flags = np.abs(z) > threshold
+    gap = np.asarray(imputed if imputed and len(imputed) == len(y) else [False] * len(y), dtype=bool)
+    flags = (np.abs(z) > threshold) & ~gap  # filled-in days are not observations
     alerts = []
     i = 0
     while i < len(y):
@@ -205,7 +218,7 @@ def detect_anomalies(dates: list[str], values: list[float], threshold: float = 3
                        "severity": "critical" if sev > 2 * threshold else "warning"})
         i = j + 1
     # Week-over-week change removes the weekly pattern; a level shift shows as 7 shifted days, a spike as 1.
-    shifts = [{**s, "date": dates[s["index"] + 7], "detected": dates[s["detected_at"] + 7]} for s in cusum(y[7:] - y[:-7])]
+    shifts = [{**s, "date": dates[s["index"] + 7], "detected": dates[s["detected_at"] + 7]} for s in cusum(_wow(y, gap))]
     return {"threshold": threshold, "window": window, "expected": np.round(expected, 2).tolist(),
             "z": np.round(z, 2).tolist(), "flags": flags.tolist(), "alerts": alerts, "level_shifts": shifts}
 

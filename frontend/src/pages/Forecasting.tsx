@@ -4,7 +4,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveCont
 import { api } from '../api'
 import { ErrorBox, PageHeader, Spinner } from '../components/ui'
 
-type Series = { name: string; dates: string[]; values: number[]; labels?: boolean[] }
+type Series = { name: string; dates: string[]; values: number[]; labels?: boolean[]; imputed?: boolean[] }
 type Forecast = { model: string; params: Record<string, number>; residual_sd: number; dates: string[]; forecast: number[]; lower: number[]; upper: number[] }
 type BtRow = { model: string; mae: number; rmse: number; mape: number | null; smape: number; mase: number | null }
 type Backtest = { horizon: number; folds: number; results: BtRow[]; best: string }
@@ -30,7 +30,7 @@ export default function Forecasting() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
-  const body = () => (custom && series ? { series: { dates: series.dates, values: series.values } } : {})
+  const body = () => (custom && series ? { series: { dates: series.dates, values: series.values, imputed: series.imputed } } : {})
 
   const run = async <T,>(label: string, fn: () => Promise<T>) => {
     setBusy(label); setError(null)

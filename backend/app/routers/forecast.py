@@ -10,6 +10,7 @@ MAX_UPLOAD = 2 * 1024 * 1024
 class Series(BaseModel):
     dates: list[str] = Field(min_length=30, max_length=5000)
     values: list[float] = Field(min_length=30, max_length=5000)
+    imputed: list[bool] | None = None
 
     @model_validator(mode="after")
     def same_length(self):
@@ -82,7 +83,7 @@ def backtest(req: BacktestReq):
 @router.post("/anomalies")
 def anomalies(req: AnomalyReq):
     s, labels = _series(req.series)
-    res = ts.detect_anomalies(s["dates"], s["values"], req.threshold, req.window)
+    res = ts.detect_anomalies(s["dates"], s["values"], req.threshold, req.window, s.get("imputed"))
     if labels is not None:
         res["score"] = ts.score_detection(res["flags"], labels)
     return res

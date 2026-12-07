@@ -66,3 +66,20 @@ def test_no_false_alerts_on_repeating_weeks_and_fractional_shift():
     assert ts.detect_anomalies(d, v)["alerts"] == []
     r = np.r_[np.full(100, 0.02), np.full(100, 0.04)]
     assert ts.cusum(r[7:] - r[:-7])
+
+
+def test_short_history_gaps_and_stable_spikes():
+    import numpy as np
+    from datetime import date, timedelta
+    y = np.r_[np.full(27, 50.0), [5.0, 5.0, 5.0]]
+    assert min(ts.fit_predict(y, "fourier_regression", 30)[1]) >= 0
+    d = [(date(2025, 1, 1) + timedelta(days=i)).isoformat() for i in range(120)]
+    stable = 1000 + np.sin(np.arange(120)) * 1.0
+    stable[90] += 20
+    assert any(a["peak"] == d[90] for a in ts.detect_anomalies(d, stable.tolist())["alerts"])
+    grow = (100 + np.arange(120) * 2.0).tolist()
+    gap = [False] * 120
+    for i in range(60, 70):
+        grow[i], gap[i] = grow[59], True
+    res = ts.detect_anomalies(d, grow, imputed=gap)
+    assert not any(res["flags"][60:70]) and not [s for s in res["level_shifts"] if s["direction"] == "down"]
