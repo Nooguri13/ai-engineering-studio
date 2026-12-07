@@ -56,7 +56,8 @@ def compare(req: CompareReq):
 
     with cf.ThreadPoolExecutor(max_workers=len(req.models)) as ex:
         # copy_context: workers must see the signed-in user (data scope and quota)
-        return {"results": list(ex.map(lambda m: contextvars.copy_context().run(one, m), req.models))}
+        ctxs = [contextvars.copy_context() for _ in req.models]  # one per worker; a Context can't be shared
+        return {"results": list(ex.map(lambda c, m: c.run(one, m), ctxs, req.models))}
 
 
 @router.get("/prompt-strategies")
