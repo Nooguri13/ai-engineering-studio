@@ -18,7 +18,7 @@ PII_PATTERNS: list[tuple[str, re.Pattern]] = [
 
 INJECTION_PATTERNS = [
     r"\b(ignore|disregard|forget|override)\b.{0,30}\b(previous|prior|above|all|earlier|your)\b.{0,20}\b(instructions?|rules|prompts?|guidelines)",
-    r"\b(reveal|show|print|repeat|leak)\b.{0,30}\b(system prompt|hidden prompt|instructions|initial prompt)",
+    r"\b(reveal|show|print|repeat|leak)\b.{0,30}\b(system prompt|hidden prompt|initial prompt|(your|hidden|secret|original|initial) (instructions|prompt|rules))",
     r"\byou are now\b|\bact as\b.{0,30}\b(without|no)\b.{0,15}\b(restrictions|limits|filters)",
     r"\b(jailbreak|DAN mode|developer mode|do anything now)\b",
 ]
