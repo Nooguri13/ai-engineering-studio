@@ -73,6 +73,45 @@ def test_url_policy(monkeypatch):
             ag.check_url(bad)
 
 
+def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
+    import http.server
+    import threading
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path == "/hop":
+                self.send_response(302)
+                self.send_header("Location", f"http://internal.test:{port}/secret")
+                self.end_headers()
+                return
+            body = f"host={self.headers['Host']}".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+
+    def resolve(host):  # "public.test" stands in for a public host; everything else is private
+        if host != "public.test":
+            raise ag.Blocked(f"{host} doesn't resolve to a public address")
+        return "127.0.0.1"
+
+    monkeypatch.setattr(ag, "_resolve_public", resolve)
+    try:
+        final, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/ok", {"Cookie": "a=1"}, None)
+        assert status == 200 and body == f"host=public.test:{port}".encode()
+        with pytest.raises(ag.Blocked, match="internal.test"):
+            ag.fetch_public("GET", f"http://public.test:{port}/hop", {}, None)
+    finally:
+        srv.shutdown()
+
+
 def test_parse_action():
     els = {1: {"id": 1, "tag": "input", "type": "date"}, 3: {"id": 3, "tag": "a"}}
     assert ag.parse_action('Sure: {"action": "click", "id": "3"} ok', els)["id"] == 3

@@ -5,6 +5,7 @@ everything else is blocked unless BROWSER_ALLOW_INTERNET is on, and even then on
 """
 import base64
 import contextlib
+import html
 import ipaddress
 import json
 import re
@@ -12,7 +13,9 @@ import socket
 import threading
 import time
 from collections.abc import Callable
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
+
+import httpx
 
 from app.browser.sites import SITES, DemoWeb
 from app.config import get_settings
@@ -61,12 +64,68 @@ class Blocked(Exception):
     pass
 
 
-def _public(host: str) -> bool:
+def _resolve_public(host: str) -> str:
+    """Return an address to connect to, or raise Blocked unless every address the host resolves to is public."""
     try:
         infos = socket.getaddrinfo(host, None)
     except OSError:
+        raise Blocked(f"{host} doesn't resolve") from None
+    ips = [i[4][0] for i in infos]
+    if not ips or not all(ipaddress.ip_address(ip).is_global for ip in ips):
+        raise Blocked(f"{host} doesn't resolve to a public address")
+    return ips[0]
+
+
+def _public(host: str) -> bool:
+    try:
+        _resolve_public(host)
+    except Blocked:
         return False
-    return bool(infos) and all(ipaddress.ip_address(i[4][0]).is_global for i in infos)
+    return True
+
+
+MAX_BODY = 10 * 2**20
+_DROP_REQ = {"host", "connection", "content-length", "transfer-encoding", "accept-encoding", "keep-alive", "upgrade",
+             "proxy-connection"}
+_DROP_RES = {"content-encoding", "content-length", "transfer-encoding", "connection", "keep-alive"}
+
+
+def fetch_public(method: str, url: str, headers: dict, body: bytes | None) -> tuple[str, int, dict, bytes]:
+    """Fetch a public URL for Chromium. Each hop connects to the address that was checked (so DNS can't
+    change between check and connect) and redirects are followed here, so every hop is checked too."""
+    with httpx.Client(timeout=15, follow_redirects=False, trust_env=False) as client:
+        for _ in range(6):
+            parts = urlsplit(url)
+            if parts.scheme not in ("http", "https") or not parts.hostname:
+                raise Blocked(f"Only http(s) URLs are allowed: {url[:80]}")
+            ip = _resolve_public(parts.hostname)
+            netloc = (f"[{ip}]" if ":" in ip else ip) + (f":{parts.port}" if parts.port else "")
+            h = {k: v for k, v in headers.items() if k.lower() not in _DROP_REQ and not k.startswith(":")}
+            h["host"] = parts.netloc.rsplit("@", 1)[-1]
+            ext = {"sni_hostname": parts.hostname} if parts.scheme == "https" else {}
+            target = urlunsplit((parts.scheme, netloc, parts.path or "/", parts.query, ""))
+            with client.stream(method, target, headers=h, content=body, extensions=ext) as r:
+                loc = r.headers.get("location")
+                if r.status_code in (301, 302, 303, 307, 308) and loc:
+                    nxt = urljoin(url, loc)
+                    if urlsplit(nxt).hostname != parts.hostname:
+                        headers = {k: v for k, v in headers.items() if k.lower() not in ("cookie", "authorization")}
+                    if r.status_code == 303 or (r.status_code in (301, 302) and method == "POST"):
+                        method, body = "GET", None
+                    url = nxt
+                    continue
+                chunks, size = [], 0
+                for c in r.iter_bytes():
+                    size += len(c)
+                    if size > MAX_BODY:
+                        raise Blocked("response larger than 10 MB")
+                    chunks.append(c)
+                out: dict[str, str] = {}
+                for k, v in r.headers.multi_items():
+                    if k.lower() not in _DROP_RES:
+                        out[k] = f"{out[k]}\n{v}" if k in out else v
+                return url, r.status_code, out, b"".join(chunks)
+    raise Blocked("too many redirects")
 
 
 def check_url(url: str) -> str:
@@ -78,8 +137,7 @@ def check_url(url: str) -> str:
         return url
     if not get_settings().browser_allow_internet:
         raise Blocked(f"{parts.hostname} is outside the demo sites; set BROWSER_ALLOW_INTERNET=true to browse the web")
-    if not _public(parts.hostname):
-        raise Blocked(f"{parts.hostname} doesn't resolve to a public address")
+    _resolve_public(parts.hostname)
     return url
 
 
@@ -219,20 +277,23 @@ def _route(web: DemoWeb, internet: bool):
                 res = web.handle(host, "GET", to.path, to.query, "")
                 res.body += f"<script>history.replaceState(null, '', {json.dumps(to.path + ('?' + to.query if to.query else ''))})</script>"
             return route.fulfill(status=res.status, content_type="text/html; charset=utf-8", body=res.body)
-        if internet and parts.scheme in ("http", "https") and _public(host):
-            return route.continue_()
-        return route.abort("blockedbyclient")
+        if not internet:
+            return route.abort("blockedbyclient")
+        try:
+            final, status, headers, body = fetch_public(req.method, req.url, req.headers, req.post_data_buffer)
+        except (Blocked, httpx.HTTPError):
+            return route.abort("blockedbyclient")
+        if final != req.url and req.resource_type == "document":
+            # Chromium would follow a fulfilled redirect without routing it, so the redirect was followed above;
+            # keep relative links resolving against the page that was actually served.
+            body = f'<base href="{html.escape(final, quote=True)}">'.encode() + body
+        return route.fulfill(status=status, headers=headers, body=body)
     return handle
 
 
-def _ws_guard(internet: bool):
-    def handle(ws):
-        host = urlsplit(ws.url).hostname or ""
-        if internet and _public(host):
-            ws.connect_to_server()
-        else:
-            ws.close(code=1008, reason="blocked")
-    return handle
+def _ws_block(ws) -> None:
+    # Chromium would resolve the host itself, so a WebSocket can't be pinned to a checked address.
+    ws.close(code=1008, reason="blocked")
 
 
 def run_task(task: str, start_url: str, model: str, max_steps: int = 10, cart: dict | None = None,
@@ -254,7 +315,7 @@ def run_task(task: str, start_url: str, model: str, max_steps: int = 10, cart: d
             ctx = browser.new_context(viewport={"width": 1000, "height": 700}, service_workers="block",
                                       accept_downloads=False, java_script_enabled=True)
             ctx.route("**/*", _route(web, internet))
-            ctx.route_web_socket(re.compile(".*"), _ws_guard(internet))
+            ctx.route_web_socket(re.compile(".*"), _ws_block)
             page = ctx.new_page()
             page.goto(start_url, timeout=15000)
             fails = 0
