@@ -60,8 +60,8 @@ def heuristic_plan(question: str) -> list[dict]:
     """Router fallback: the top tool, plus a knowledge-base lookup when the question also asks for an explanation."""
     tool = ROUTER_TOOL[route(question)[0]["tool"]]
     if tool == "calculator":
-        expr = max(re.findall(r"[\d.()\s+\-*/^%x]+", question), key=lambda m: sum(c.isdigit() for c in m), default="")
-        expr = expr.replace("x", "*").strip()
+        expr = max(re.findall(r"[\d.()\s+\-*/^%x×]+", question), key=lambda m: sum(c.isdigit() for c in m), default="")
+        expr = re.sub("[x×]", "*", expr).strip()
         plan = [{"tool": "calculator", "arguments": {"expression": expr}}] if expr else []
         rest = re.sub(re.escape(expr), " ", question) if expr else question
         if len(re.findall(r"[a-zA-Z]{4,}", rest)) >= 4 or not plan:

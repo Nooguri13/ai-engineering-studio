@@ -88,6 +88,8 @@ def test_planner_combines_tools_and_calculates():
     events, final = _run("calculate 2400 * 0.15 + 99")
     assert events[0]["event"]["plan"][0] == {"tool": "calculator", "arguments": {"expression": "2400 * 0.15 + 99"}}
     assert "459" in final["answer"]
+    from app.multiagent.graph import heuristic_plan
+    assert heuristic_plan("calculate 100 * 5 × 2")[0]["arguments"]["expression"] == "100 * 5 * 2"
 
 
 def test_agents_validation_and_graph():
