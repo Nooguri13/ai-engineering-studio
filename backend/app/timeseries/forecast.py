@@ -78,9 +78,9 @@ def _holt_winters(y: np.ndarray, h: int, m: int = 7):
     return fitted, pred, {"alpha": best[0], "beta": best[1], "gamma": best[2]}
 
 
-def _fourier(t: np.ndarray) -> np.ndarray:
+def _fourier(t: np.ndarray, yearly: bool = True) -> np.ndarray:
     cols = [t / 365.25]
-    for period, k in ((7, 3), (365.25, 4)):
+    for period, k in ((7, 3), (365.25, 4))[:2 if yearly else 1]:
         for j in range(1, k + 1):
             cols += [np.sin(2 * np.pi * j * t / period), np.cos(2 * np.pi * j * t / period)]
     return np.column_stack(cols)
@@ -88,9 +88,10 @@ def _fourier(t: np.ndarray) -> np.ndarray:
 
 def _fourier_regression(y: np.ndarray, h: int):
     t = np.arange(len(y) + h, dtype=float)
-    X = _fourier(t)
+    X = _fourier(t, yearly=len(y) >= 365)  # yearly terms need a full year, or they extrapolate short dips
     model = Ridge(alpha=1e-3).fit(X[:len(y)], y)
-    pred = model.predict(X[len(y):]) if h else np.empty(0)
+    lo = 0.0 if y.min() >= 0 else -np.inf  # a non-negative metric can't be forecast below zero
+    pred = np.maximum(model.predict(X[len(y):]), lo) if h else np.empty(0)
     return model.predict(X[:len(y)]), pred, {"features": X.shape[1]}
 
 
