@@ -124,10 +124,9 @@ def test_open_web_fetch_pins_address_and_checks_redirects(monkeypatch):
         assert status == 200 and body == f"host=public.test:{port} cookie=a=1".encode()
         final, status, _, body = ag.fetch_public("GET", f"http://public.test:{port}/same", {"Cookie": "a=1"}, None)
         assert final.endswith("/ok") and body.endswith(b"cookie=None")
-        _, status, headers, _ = ag.fetch_public("GET", f"http://public.test:{port}/same", {}, None, follow=lambda s, m: False)
+        _, status, headers, _ = ag.fetch_public("GET", f"http://public.test:{port}/same", {}, None, follow=False)
         assert status == 302 and headers["location"] == "/ok"
-        final, status, _, body = ag.fetch_public("POST", f"http://public.test:{port}/form", {}, b"q=1",
-                                                 follow=ag._follow_doc)
+        final, status, _, body = ag.fetch_public("POST", f"http://public.test:{port}/form", {}, b"q=1")
         assert final.endswith("/echo") and body == b"got q=1"
         with pytest.raises(ag.Blocked, match="internal.test"):  # redirect hops are checked too
             ag.fetch_public("GET", f"http://public.test:{port}/hop", {"Authorization": "x"}, None)
