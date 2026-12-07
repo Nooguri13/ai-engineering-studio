@@ -38,6 +38,9 @@ def test_mcp_errors():
     assert client.post("/api/mcp", json=[{"jsonrpc": "2.0", "id": 1, "method": "ping"}]).status_code == 400
     assert rpc("ping", headers={"Origin": "https://evil.example"}).status_code == 403
     assert rpc("ping", headers={"Origin": "http://localhost:5173"}).status_code == 200
+    assert rpc("ping", headers={"Origin": "http://localhost:8080"}).status_code == 200  # Docker nginx
+    # DNS rebinding: attacker's page origin matches the Host header the browser sends
+    assert rpc("ping", headers={"Origin": "http://evil.example:8000", "Host": "evil.example:8000"}).status_code == 403
 
 
 def test_mcp_stdio_transport():

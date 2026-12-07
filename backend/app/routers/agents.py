@@ -73,8 +73,8 @@ def _origin_ok(request: Request) -> bool:
     origin = request.headers.get("origin")
     if not origin:
         return True  # non-browser clients (Claude Desktop, Cursor, curl) send no Origin
-    host = urlparse(origin).netloc
-    return origin in get_settings().cors_origins or host == request.headers.get("host")
+    # Never trust the Host header here: after DNS rebinding it matches the attacker's origin.
+    return origin in get_settings().cors_origins or urlparse(origin).hostname in ("localhost", "127.0.0.1", "::1")
 
 
 @router.post("/api/mcp")
