@@ -90,11 +90,12 @@ def _matches(output: str, expected: str) -> bool:
 
 def evaluate(model, tok, examples: list[dict]) -> dict:
     model.eval()
-    samples = []
+    samples, t0 = [], time.perf_counter()
     for ex in examples:
         out = generate(model, tok, ex["prompt"], len(tok(ex["completion"], add_special_tokens=False)["input_ids"]) + 8)
         samples.append({"prompt": ex["prompt"], "expected": ex["completion"], "output": out, "correct": _matches(out, ex["completion"])})
-    return {"accuracy": round(sum(s["correct"] for s in samples) / max(len(samples), 1), 4), "samples": samples}
+    return {"accuracy": round(sum(s["correct"] for s in samples) / max(len(samples), 1), 4), "samples": samples,
+            "ms_per_example": round((time.perf_counter() - t0) * 1000 / max(len(samples), 1))}
 
 
 def _load_base(name: str):
@@ -207,10 +208,11 @@ def _run(job: Job, train: list[dict], evals: list[dict]) -> None:
         _train_lock.release()
 
 
-def start_job(name: str, base_model: str, examples: list[dict], params: dict) -> Job:
+def start_job(name: str, base_model: str, examples: list[dict], params: dict, evals: list[dict] | None = None) -> Job:
+    """Trains on `examples`; evaluates on `evals` when given, else on a held-out 20% of `examples`."""
     if not _train_lock.acquire(blocking=False):
         raise RuntimeError("A fine-tuning job is already running; wait for it or cancel it")
-    train, evals = train_eval_split(examples)
+    train, evals = (examples, evals) if evals else train_eval_split(examples)
     job = Job(name=name, base_model=base_model, params=params, owner=user_scope())
     JOBS[job.id] = job
     # copy_context: the training thread saves the adapter into the signed-in user's folder

@@ -1,0 +1,243 @@
+{
+ "northwind_q3_report.pdf": {
+  "headings": [
+   "1. Executive summary",
+   "2. Revenue by region",
+   "3. Customer metrics",
+   "4. Outlook"
+  ],
+  "paragraphs": [
+   "Revenue grew to 18.4 million dollars in the third quarter, up 12 percent from the second quarter. Growth came mainly from the European market, where two large retail customers moved their forecasting workloads onto the platform after a six month pilot.",
+   "Operating costs rose more slowly than revenue. Cloud spending per customer fell by 9 percent after the migration to spot instances, and support headcount stayed flat while ticket volume grew.",
+   "The company closed the quarter with 412 paying customers and a net revenue retention rate of 118 percent. Churn was concentrated among small accounts on the monthly plan.",
+   "Management expects the fourth quarter to be the strongest of the year, driven by seasonal retail demand and the general release of the anomaly detection module in October.",
+   "Table 1: Revenue by region in millions of dollars",
+   "Average contract value increased to 44,700 dollars as more customers bought the annual plan with priority support. Enterprise customers now account for 61 percent of revenue.",
+   "Time to first value, measured from signup to the first published dashboard, dropped from eleven days to six days after the new onboarding checklist launched in July.",
+   "Support satisfaction stayed above target at 4.6 out of 5. The median first response time was 38 minutes across all plans.",
+   "The free trial converted at 14 percent, slightly below the 15 percent goal, mainly because of slower sales follow-up in August.",
+   "Table 2: Key customer metrics",
+   "For the fourth quarter the company forecasts revenue between 20.5 and 21.5 million dollars. Hiring will focus on solutions engineers in Europe to support the growing pipeline.",
+   "The main risks are longer procurement cycles at large retailers and rising GPU prices, which could raise the cost of the forecasting service."
+  ],
+  "tables": [
+   [
+    [
+     "Region",
+     "Q1",
+     "Q2",
+     "Q3",
+     "Growth"
+    ],
+    [
+     "North America",
+     "7.2",
+     "7.6",
+     "8.1",
+     "6.6%"
+    ],
+    [
+     "Europe",
+     "3.9",
+     "4.4",
+     "5.6",
+     "27.3%"
+    ],
+    [
+     "Asia Pacific",
+     "2.8",
+     "3.1",
+     "3.4",
+     "9.7%"
+    ],
+    [
+     "Latin America",
+     "1.1",
+     "1.3",
+     "1.3",
+     "0.0%"
+    ],
+    [
+     "Total",
+     "15.0",
+     "16.4",
+     "18.4",
+     "12.2%"
+    ]
+   ],
+   [
+    [
+     "Metric",
+     "Q2",
+     "Q3"
+    ],
+    [
+     "Paying customers",
+     "371",
+     "412"
+    ],
+    [
+     "Net revenue retention",
+     "114%",
+     "118%"
+    ],
+    [
+     "Monthly churn",
+     "1.9%",
+     "1.6%"
+    ],
+    [
+     "Support satisfaction",
+     "4.5",
+     "4.6"
+    ]
+   ]
+  ],
+  "title": "Northwind Analytics Q3 2026 Quarterly Report"
+ },
+ "northwind_q3_scanned.pdf": {
+  "headings": [
+   "1. Executive summary",
+   "2. Revenue by region",
+   "3. Customer metrics",
+   "4. Outlook"
+  ],
+  "paragraphs": [
+   "Revenue grew to 18.4 million dollars in the third quarter, up 12 percent from the second quarter. Growth came mainly from the European market, where two large retail customers moved their forecasting workloads onto the platform after a six month pilot.",
+   "Operating costs rose more slowly than revenue. Cloud spending per customer fell by 9 percent after the migration to spot instances, and support headcount stayed flat while ticket volume grew.",
+   "The company closed the quarter with 412 paying customers and a net revenue retention rate of 118 percent. Churn was concentrated among small accounts on the monthly plan.",
+   "Management expects the fourth quarter to be the strongest of the year, driven by seasonal retail demand and the general release of the anomaly detection module in October.",
+   "Table 1: Revenue by region in millions of dollars",
+   "Average contract value increased to 44,700 dollars as more customers bought the annual plan with priority support. Enterprise customers now account for 61 percent of revenue.",
+   "Time to first value, measured from signup to the first published dashboard, dropped from eleven days to six days after the new onboarding checklist launched in July.",
+   "Support satisfaction stayed above target at 4.6 out of 5. The median first response time was 38 minutes across all plans.",
+   "The free trial converted at 14 percent, slightly below the 15 percent goal, mainly because of slower sales follow-up in August.",
+   "Table 2: Key customer metrics",
+   "For the fourth quarter the company forecasts revenue between 20.5 and 21.5 million dollars. Hiring will focus on solutions engineers in Europe to support the growing pipeline.",
+   "The main risks are longer procurement cycles at large retailers and rising GPU prices, which could raise the cost of the forecasting service."
+  ],
+  "tables": [
+   [
+    [
+     "Region",
+     "Q1",
+     "Q2",
+     "Q3",
+     "Growth"
+    ],
+    [
+     "North America",
+     "7.2",
+     "7.6",
+     "8.1",
+     "6.6%"
+    ],
+    [
+     "Europe",
+     "3.9",
+     "4.4",
+     "5.6",
+     "27.3%"
+    ],
+    [
+     "Asia Pacific",
+     "2.8",
+     "3.1",
+     "3.4",
+     "9.7%"
+    ],
+    [
+     "Latin America",
+     "1.1",
+     "1.3",
+     "1.3",
+     "0.0%"
+    ],
+    [
+     "Total",
+     "15.0",
+     "16.4",
+     "18.4",
+     "12.2%"
+    ]
+   ],
+   [
+    [
+     "Metric",
+     "Q2",
+     "Q3"
+    ],
+    [
+     "Paying customers",
+     "371",
+     "412"
+    ],
+    [
+     "Net revenue retention",
+     "114%",
+     "118%"
+    ],
+    [
+     "Monthly churn",
+     "1.9%",
+     "1.6%"
+    ],
+    [
+     "Support satisfaction",
+     "4.5",
+     "4.6"
+    ]
+   ]
+  ],
+  "title": "Northwind Analytics Q3 2026 Quarterly Report"
+ },
+ "invoice_2041.pdf": {
+  "title": "Invoice",
+  "headings": [],
+  "paragraphs": [],
+  "tables": [
+   [
+    [
+     "Item",
+     "Qty",
+     "Unit price",
+     "Amount"
+    ],
+    [
+     "Forecasting platform, annual plan",
+     "1",
+     "36,000.00",
+     "36,000.00"
+    ],
+    [
+     "Priority support",
+     "1",
+     "6,000.00",
+     "6,000.00"
+    ],
+    [
+     "Onboarding workshop (days)",
+     "3",
+     "1,500.00",
+     "4,500.00"
+    ],
+    [
+     "Additional seats",
+     "12",
+     "180.00",
+     "2,160.00"
+    ]
+   ]
+  ],
+  "fields": {
+   "Invoice number": "INV-2041",
+   "Invoice date": "2026-10-03",
+   "Due date": "2026-11-02",
+   "Customer": "Contoso Retail Ltd",
+   "PO number": "PO-77815",
+   "Subtotal": "48,660.00",
+   "Tax (8%)": "3,892.80",
+   "Total due": "52,552.80"
+  }
+ }
+}
