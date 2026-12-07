@@ -165,6 +165,8 @@ def stream_chat(messages: list[dict], model_id: str | None = None, temperature: 
         if not s.enable_local_llm:
             raise ValueError("Local models are disabled (ENABLE_LOCAL_LLM=false)")
         for piece in _LocalHF.get(name or s.local_chat_model).stream(messages, temperature, max_tokens, stop_event):
+        if name and name != s.local_chat_model:  # never download arbitrary Hub models on request
+            raise ValueError(f"Unknown local model '{name}'; set LOCAL_CHAT_MODEL to use it")
             if piece:
                 out.append(piece)
                 yield piece

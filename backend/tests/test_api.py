@@ -95,3 +95,26 @@ def test_review_edge_cases():
     assert r.status_code == 400
     r = client.post("/api/llm/compare", json={"prompt": "hi", "models": ["echo:extractive"] * 7})
     assert r.status_code != 422
+def test_serves_built_frontend(tmp_path, monkeypatch):
+    import importlib
+    import app.main
+    from app.config import get_settings
+    from fastapi.testclient import TestClient
+    (tmp_path / "index.html").write_text("<div id=root></div>")
+    monkeypatch.setenv("STATIC_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    try:
+        c = TestClient(importlib.reload(app.main).app)
+        assert "id=root" in c.get("/").text and c.get("/api/health").status_code == 200
+    finally:
+        monkeypatch.delenv("STATIC_DIR")
+        get_settings.cache_clear()
+        importlib.reload(app.main)
+def test_rejects_unconfigured_local_model(monkeypatch):
+    import pytest
+    from app.config import get_settings
+    from app.providers.llm import stream_chat
+    monkeypatch.setattr(get_settings(), "enable_local_llm", True)
+    with pytest.raises(ValueError, match="Unknown local model"):
+        list(stream_chat([{"role": "user", "content": "hi"}], "local:someone/huge-model"))
+    r = client.post("/api/llm/chat", json={"messages": [{"role": "user", "content": "hi"}], "model": "local:someone/huge-model"})

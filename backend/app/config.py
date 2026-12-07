@@ -41,6 +41,7 @@ class Settings(BaseSettings):
     top_k: int = 4
 
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    static_dir: Path | None = None  # built frontend to serve from the API (single-container deploys)
 
 
 @lru_cache

@@ -39,7 +39,10 @@ def models():
 
 @router.post("/chat")
 def chat_once(req: ChatReq):
-    return chat(req.messages, req.model, req.temperature, req.max_tokens).dict()
+    try:
+        return chat(req.messages, req.model, req.temperature, req.max_tokens).dict()
+    except ValueError as e:  # unknown or disabled model
+        raise HTTPException(400, str(e)) from e
 
 
 @router.post("/compare")

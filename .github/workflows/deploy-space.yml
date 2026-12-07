@@ -1,0 +1,22 @@
+name: Deploy to Hugging Face Space
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency:  # a newer push cancels an older deploy, so the Space never rolls back
+  group: deploy-space
+  cancel-in-progress: true
+jobs:
+  deploy:
+    # Set the HF_SPACE repository variable (e.g. user/ai-engineering-studio) and the HF_TOKEN secret to enable.
+    if: vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "huggingface-hub>=1,<3"
+      - run: python scripts/deploy_space.py "${{ vars.HF_SPACE }}"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.routers import audio, clipper, evals, finetune, llm, ml, rag, system, vision, voice
@@ -14,3 +15,6 @@ app.add_middleware(CORSMiddleware, allow_origins=get_settings().cors_origins, al
 
 for r in (system, rag, llm, ml, audio, evals, finetune, vision, voice, clipper):
     app.include_router(r.router)
+
+if (static := get_settings().static_dir) and static.is_dir():
+    app.mount("/", StaticFiles(directory=static, html=True), name="web")  # after the API routes so /api/* wins
