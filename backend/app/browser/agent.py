@@ -359,7 +359,7 @@ def run_task(task: str, start_url: str, model: str, max_steps: int = 10, cart: d
                         on_step(step)
                         break
                     try:
-                        if act["action"] == "back" and len(ctx.pages) > 1 and page.evaluate("history.length") <= 1:
+                        if act["action"] == "back" and len(ctx.pages) > 1 and not page.evaluate("navigation.canGoBack"):
                             page.close()  # nothing to go back to in this tab: return to the tab that opened it
                             page = ctx.pages[-1]
                             did = "back (closed the tab)"
