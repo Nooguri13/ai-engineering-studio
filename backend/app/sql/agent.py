@@ -42,7 +42,7 @@ METRICS = [  # (keywords, alias, expression); first match wins, so specific phra
     (("units", "quantity", "items sold"), "units_sold", "SUM(i.quantity)"),
     (("how many customers", "number of customers", "customers count", "customer count", "count customers"), "customers", "COUNT(DISTINCT c.id)"),
     (("how many orders", "number of orders", "order count", "total orders"), "orders", "COUNT(DISTINCT o.id)"),
-    (("revenue", "sales", "sold", "earn", "income", "money"), "revenue", REVENUE),
+    (("revenue", "sales", "sold", "earn", "earned", "earnings", "income", "money"), "revenue", REVENUE),
     (("orders",), "orders", "COUNT(DISTINCT o.id)"),
 ]
 UNSUPPORTED = r"\b(refund\w*|shares?|rates?|ratios?|percent\w*|never|without)\b|%"
@@ -67,7 +67,7 @@ def is_llm(model: str | None) -> bool:
 def rule_based_sql(question: str) -> str:
     """A tiny semantic layer: map metric + dimension + filters in the question onto a governed SQL template."""
     q = question.lower()
-    metric = next(((a, e) for kws, a, e in METRICS if any(k in q for k in kws)), None)
+    metric = next(((a, e) for kws, a, e in METRICS if any(re.search(rf"\b{re.escape(k)}\b", q) for k in kws)), None)
     dims = [(a, e) for kws, a, e in DIMENSIONS if any(re.search(rf"\b{k}", q) for k in kws)]
     blocked = [m.group(0) for m in re.finditer(UNSUPPORTED, q)]
     if any(d[0] == "status" for d in dims):
